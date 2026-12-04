@@ -931,6 +931,7 @@ main.fit { padding-right: 24px; }
 @media (max-width: 760px) { .top .rgt { display: flex !important; } .top .phq { display: inline-block; width: 30px; height: 30px; border-radius: 15px; } }
 
 /* (24) export switched off (public build) */
-button.noexp { opacity: .45; cursor: not-allowed; }
+button.noexp { opacity: .8; }
+.soon { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 6px; background: #ffd60a; color: #1c1c1e; margin-left: 4px; vertical-align: 1px; }
 input.noexp { opacity: .45; }
 .noexpnote { font-size: 12px; color: var(--muted, #8a8f98); margin: 6px 0 0; font-style: italic; }

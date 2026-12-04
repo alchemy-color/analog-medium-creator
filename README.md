@@ -78,8 +78,10 @@ Each tab has a short guide the first time you open it; the <kbd>?</kbd> in the H
 </p>
 
 > [!NOTE]
-> **Export is switched off for the time being.** The export buttons are greyed out: you can browse, compare, blend
-> and edit, and everything you make stays saved in your browser, but media can't be downloaded yet.
+> **Export is coming soon.** First, the traces get a round of checks by the community: if a curve looks off against
+> its datasheet, please [report a bad trace](../../issues/new?template=1-bad-trace.yml). Until then you can browse,
+> compare, blend and edit freely, and everything you make stays saved in your browser. To hear when export opens,
+> **Watch** this repo (Watch › Custom › Releases).
 
 ## Run it locally
 

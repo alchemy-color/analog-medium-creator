@@ -374,15 +374,27 @@ function curvesCSV(rec, row, list) {
   for (const c of list) for (const [n, pts] of Object.entries(c.curves)) for (const [x, y] of pts) out.push([c.kind, c.origin, n, x, y].map(q).join(","));
   return out.join("\n") + "\n";
 }
-// Medium export is off for the time being (user 2026-12-04): build_public.sh sets <html data-noexport>; the buttons are
-// greyed out with a note, downloads do nothing. Importing and saving in this browser still work.
+// Medium export is "coming soon" in the public build (user 2026-12-04): build_public.sh sets <html data-noexport>. The
+// export buttons carry a "soon" tag and open a short note (corrections first, Watch › Releases to hear when it opens);
+// downloads do nothing. Importing and saving in this browser still work.
 const NOEXPORT = document.documentElement.hasAttribute("data-noexport");
-const NOEXPORT_MSG = "Medium export is switched off for the time being. Your edits and blends stay saved in this browser.";
+const REPO = "https://github.com/alchemy-color/analog-medium-creator";
+const NOEXPORT_MSG = "Export is coming soon. Until then, your edits and blends stay saved in this browser.";
+const NOEXPORT_HTML = `<p><b>Downloading media is coming soon.</b> First, the traces get a round of checks by the community:
+  if a curve looks off against its datasheet, please report it.</p>
+  <p>Until then you can browse, compare, blend and edit freely; everything you make stays saved in this browser.</p>
+  <p>To hear when export opens, <b>Watch</b> the <a href="${REPO}" target="_blank" rel="noopener">GitHub repo</a>
+  (Watch › Custom › Releases).</p>`;
+function soonSheet() {
+  sheet("Export: coming soon", NOEXPORT_HTML, [["issue", "Report a bad trace"], ["ok", "OK", "primary"]],
+    (a) => { if (a === "issue") window.open(`${REPO}/issues/new?template=1-bad-trace.yml`, "_blank", "noopener"); });
+}
 function lockExports() {
   if (!NOEXPORT) return;
   document.querySelectorAll("#expBtn, #export, #ovExport, #expAll, #bside").forEach((b) => {
-    if (!b.disabled) b.disabled = true; if (b.type === "checkbox" && b.checked) b.checked = false;
+    if (b.type === "checkbox") { if (!b.disabled) b.disabled = true; if (b.checked) b.checked = false; }
     if (b.dataset.locked) return; b.dataset.locked = "1"; b.title = NOEXPORT_MSG; b.classList.add("noexp");
+    if (b.tagName === "BUTTON") { b.disabled = false; b.insertAdjacentHTML("beforeend", ' <span class="soon">soon</span>'); }
     const at = b.id === "expBtn" ? null : b.closest(".btns, label");
     if (at && !at.nextElementSibling?.classList.contains("noexpnote")) at.insertAdjacentHTML("afterend", `<p class="note noexpnote">${NOEXPORT_MSG}</p>`);
   });
@@ -1194,7 +1206,7 @@ function renderAbout() {
   <li>${IDX.public || IDX.crops === false ? "Datasheets are © their makers and are not included; each medium links to its sources" : "Datasheets and their chart crops are © their makers, shown for reference in this private repository"}; see <a href="SOURCES.md">SOURCES.md</a>.
   Documents via filmcolors.org: Flueckiger, <i>Timeline of Historical Film Colors</i>, CC BY-NC-ND 4.0.</li></ul>
   <p>Credits: <a href="CREDITS.md">CREDITS.md</a>.</p>
-  ${NOEXPORT ? `<h2>Export</h2><p>${NOEXPORT_MSG} Browsing, comparing, blending and editing are not affected.</p>` : ""}
+  ${NOEXPORT ? `<h2>Export: coming soon</h2>${NOEXPORT_HTML}` : ""}
   <h2>Accuracy</h2><p>The curves are hand-checked traces of printed charts, not measurements. Tracing, scanning, axis
   calibration and the sheets' own printing all add error; some sheets are old, low-resolution or describe discontinued
   products, and film batches vary. Gap fills (borrowed, template, modelled) and inferred figures are estimates. Nothing
@@ -1391,7 +1403,8 @@ function onKey(e) {
 }
 
 async function init() {
-  if (NOEXPORT) { new MutationObserver(lockExports).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] }); }
+  if (NOEXPORT) { new MutationObserver(lockExports).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("click", (e) => { if (e.target.closest?.("button.noexp")) { e.preventDefault(); e.stopImmediatePropagation(); soonSheet(); } }, true); }
   IDX = await loadIndex(); ROWS = IDX.media; for (const r of ROWS) BY[r.id] = r;
   for (const r of ROWS) (FAM[baseId(r.id)] ||= []).push(r);
   for (const f of Object.values(FAM)) f.sort((a, b) => isVariant(a) - isVariant(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
