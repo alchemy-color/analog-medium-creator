@@ -32,11 +32,11 @@ films or the profile's template and marked as such.
 - **Blend** up to six films of the same kind into a new medium: an All bar that moves every characteristic and one
   bar per characteristic of its own (shares always add up to 100 %; a characteristic pushed to the end by All gets its
   own ratio back when All returns), the mix drawn live over the faint source films, shareable by link. **Save as
-  medium** keeps it in your browser ("My blends", labelled Blend, never Datasheet) and downloads its project file
-  (`.blend.json`), which **Open project…** reloads. From Compare › Morph, **Blend here →** opens the mix at the dot.
-- **Edit** tab: any chart of any medium in a large Bézier editor (add, move, delete points and handles; ⌘Z / ⌘S); edits stay temporary until you save, and My edits lists and exports them
+  medium** keeps it in your browser ("My blends", labelled Blend, never Datasheet); **Open project…** reloads a
+  `.blend.json` project file (downloading one is off for now, like every export). From Compare › Morph, **Blend here →** opens the mix at the dot.
+- **Edit** tab: any chart of any medium in a large Bézier editor (add, move, delete points and handles; ⌘Z / ⌘S); edits stay temporary until you save, and My edits lists
   them, edited curves are outlined in orange, and everything stays in your browser.
-- **Export** any medium's curves as JSON or CSV (keep the attribution), and your edits as a review file.
+- **Export** is switched off for the time being: the buttons are greyed out. Your edits and blends stay saved in your browser.
 
 Every chart is drawn on our own axes over the printed ranges of the sheet it was read from. **No datasheets and no
 crops of them are included**: each medium cites its documents and links to public copies where known (`SOURCES.md`).

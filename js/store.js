@@ -133,6 +133,7 @@ export function sessionFromReview(rec, review) {
 }
 
 export function download(name, obj) {
+  if (document.documentElement.hasAttribute("data-noexport")) return;   // export off (public build, 2026-12-04)
   const b = new Blob([JSON.stringify(obj, null, 2) + "\n"], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);

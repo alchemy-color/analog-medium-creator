@@ -374,7 +374,21 @@ function curvesCSV(rec, row, list) {
   for (const c of list) for (const [n, pts] of Object.entries(c.curves)) for (const [x, y] of pts) out.push([c.kind, c.origin, n, x, y].map(q).join(","));
   return out.join("\n") + "\n";
 }
+// Medium export is off for the time being (user 2026-12-04): build_public.sh sets <html data-noexport>; the buttons are
+// greyed out with a note, downloads do nothing. Importing and saving in this browser still work.
+const NOEXPORT = document.documentElement.hasAttribute("data-noexport");
+const NOEXPORT_MSG = "Medium export is switched off for the time being. Your edits and blends stay saved in this browser.";
+function lockExports() {
+  if (!NOEXPORT) return;
+  document.querySelectorAll("#expBtn, #export, #ovExport, #expAll, #bside").forEach((b) => {
+    if (!b.disabled) b.disabled = true; if (b.type === "checkbox" && b.checked) b.checked = false;
+    if (b.dataset.locked) return; b.dataset.locked = "1"; b.title = NOEXPORT_MSG; b.classList.add("noexp");
+    const at = b.id === "expBtn" ? null : b.closest(".btns, label");
+    if (at && !at.nextElementSibling?.classList.contains("noexpnote")) at.insertAdjacentHTML("afterend", `<p class="note noexpnote">${NOEXPORT_MSG}</p>`);
+  });
+}
 function saveText(name, text, type) {
+  if (NOEXPORT) return;
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -1180,6 +1194,7 @@ function renderAbout() {
   <li>${IDX.public || IDX.crops === false ? "Datasheets are © their makers and are not included; each medium links to its sources" : "Datasheets and their chart crops are © their makers, shown for reference in this private repository"}; see <a href="SOURCES.md">SOURCES.md</a>.
   Documents via filmcolors.org: Flueckiger, <i>Timeline of Historical Film Colors</i>, CC BY-NC-ND 4.0.</li></ul>
   <p>Credits: <a href="CREDITS.md">CREDITS.md</a>.</p>
+  ${NOEXPORT ? `<h2>Export</h2><p>${NOEXPORT_MSG} Browsing, comparing, blending and editing are not affected.</p>` : ""}
   <h2>Accuracy</h2><p>The curves are hand-checked traces of printed charts, not measurements. Tracing, scanning, axis
   calibration and the sheets' own printing all add error; some sheets are old, low-resolution or describe discontinued
   products, and film batches vary. Gap fills (borrowed, template, modelled) and inferred figures are estimates. Nothing
@@ -1292,7 +1307,7 @@ function startTour(view) {
   const show = () => {
     const S = steps(); i = Math.max(0, Math.min(S.length - 1, i)); let st = S[i];
     if (ph && st.px) st = { ...st, x: st.px };
-    d.querySelector(".tt").innerHTML = (st.kick ? `<span class="kick">${esc(st.kick)}</span>` : "") + esc(st.t) + (st.sub ? ` <small>${esc(st.sub)}</small>` : ""); d.querySelector(".tx").innerHTML = st.x;
+    d.querySelector(".tt").innerHTML = (st.kick ? `<span class="kick">${esc(st.kick)}</span>` : "") + esc(st.t) + (st.sub ? ` <small>${esc(st.sub)}</small>` : ""); d.querySelector(".tx").innerHTML = st.x + (NOEXPORT && /export|download/i.test(st.x) ? `<p class="noexpnote">${NOEXPORT_MSG}</p>` : "");
     d.querySelector(".tdots").innerHTML = S.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
     d.querySelector("[data-a=back]").disabled = !i; d.querySelector("[data-a=next]").textContent = i === S.length - 1 ? "Done" : "Next ›";
     const sp = d.querySelector(".tspot"), bx = d.querySelector(".tbox"), vw = innerWidth, vh = innerHeight, pad = 6, gap = 16;
@@ -1376,6 +1391,7 @@ function onKey(e) {
 }
 
 async function init() {
+  if (NOEXPORT) { new MutationObserver(lockExports).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] }); }
   IDX = await loadIndex(); ROWS = IDX.media; for (const r of ROWS) BY[r.id] = r;
   for (const r of ROWS) (FAM[baseId(r.id)] ||= []).push(r);
   for (const f of Object.values(FAM)) f.sort((a, b) => isVariant(a) - isVariant(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
