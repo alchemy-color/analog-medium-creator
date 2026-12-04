@@ -27,6 +27,9 @@ The documents were collected from:
 - **Ilford Photo / Harman Technology** B&W technical data sheets (6 cited documents).
 - Manufacturer and distributor websites and the author's own collection (75 cited documents).
 
+These sites were not contacted and are not involved in this project: they are listed as the public places the
+documents were found, and listing them implies no endorsement.
+
 Counts are from the current export (`data/index.json`, `sources`); a document found on several sites is counted for
 each.
 
