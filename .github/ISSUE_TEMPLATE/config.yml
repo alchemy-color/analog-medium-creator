@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open Analog Medium Creator
+    url: https://alchemy-color.github.io/analog-medium-creator/
+    about: The app itself (each tab's ? replays its guide).
+  - name: Alchemy Color
+    url: https://alchemycolor.com
+    about: Other questions and contact.

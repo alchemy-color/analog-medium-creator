@@ -1,0 +1,39 @@
+name: Missing film or datasheet
+description: A film, paper or instant material with a published datasheet that isn't in the list yet.
+title: "[Missing] <film>"
+labels: ["missing film"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only media with published manufacturer charts can be added (characteristic curves at least). Please give a
+        link to a public copy of the datasheet; don't attach the PDF itself.
+  - type: input
+    id: film
+    attributes:
+      label: Film / paper / instant material
+      description: Maker and name, and the format or process if it matters.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Datasheet
+      description: Link to a public copy (maker's site, archive), or the document number and year if you only know it exists.
+    validations:
+      required: true
+  - type: checkboxes
+    id: charts
+    attributes:
+      label: Charts the datasheet prints
+      options:
+        - label: Characteristic curves
+        - label: Spectral sensitivity
+        - label: Spectral dye density
+        - label: MTF
+        - label: Granularity / RMS
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Optional. Anything else (e.g. a newer revision of a sheet already in the list).

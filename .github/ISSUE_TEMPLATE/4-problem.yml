@@ -1,0 +1,29 @@
+name: Something doesn't work
+description: A bug, broken layout or error in the app.
+title: "[Problem] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the page
+      description: The address in your browser when it happened.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      description: e.g. Safari 19 on iPhone 15, Firefox 156 on macOS, Chrome on Windows.
+    validations:
+      required: true
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Optional. Drag images into this box.

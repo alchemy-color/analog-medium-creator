@@ -1,0 +1,58 @@
+name: Bad trace
+description: A curve doesn't match the chart printed in the datasheet.
+title: "[Bad trace] <film> — <chart>"
+labels: ["bad trace"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Corrections of traces are the most useful reports. The datasheet is the authority: please compare
+        against the sheet the medium cites (Browse › Documents).
+  - type: input
+    id: film
+    attributes:
+      label: Film
+      description: As named in the list, with the variant if any (e.g. "PORTRA 400 E-4050", "TRI-X 400 — 35mm D-76").
+    validations:
+      required: true
+  - type: dropdown
+    id: chart
+    attributes:
+      label: Chart
+      options:
+        - Characteristic curves
+        - Spectral sensitivity
+        - Spectral dye density
+        - MTF
+        - Granularity
+        - Other chart
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to the page
+      description: Copy the address from your browser while the film is open (e.g. https://alchemy-color.github.io/analog-medium-creator/#/m/kodak_portra_400_datasheet).
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong
+      description: Which curve, where on the axis, and what the sheet shows instead (e.g. "red curve's shoulder starts at log H -0.5 on the sheet, at 0.0 here").
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Datasheet you compared with
+      description: Document name and page, as cited in Documents, or a link to a public copy. Please don't attach the PDF itself.
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots
+      description: Optional. A screenshot of the chart here, and of the chart on the sheet, helps a lot. Drag images into this box.
+  - type: checkboxes
+    id: edited
+    attributes:
+      label: Your own edit
+      options:
+        - label: I corrected the curve in the Edit tab and the fix looks right to me (export is off for now; describe the change above).
