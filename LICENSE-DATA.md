@@ -1,0 +1,22 @@
+# Data licence (`data/`)
+
+Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color: datasheet extraction, curve data and profile build. Contains structure and template data from spektrafilm, Copyright (c) 2026 Andrea Volpato. Licensed under CC BY-SA 4.0. Source datasheets (c) their manufacturers, cited for provenance only.
+
+The curves, profile curves and metadata in `data/index.json` and `data/media/` are licensed under the
+**Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0)**,
+<https://creativecommons.org/licenses/by-sa/4.0/>, as the spektrafilm profiles they derive from.
+
+    Derived from spektrafilm by Andrea Volpato
+    https://github.com/andreavolpato/spektrafilm
+    Licensed CC BY-SA 4.0
+    Modified by Paulo Cunha Martins - Alchemy Color
+
+`SPEKTRAFILM_LICENSE.txt` is Andrea Volpato's licence and preamble, shipped unchanged; the changes made to the
+profile data are described in `CHANGELOG.txt`, as the preamble asks. Every redistribution or derivative must keep
+these notices, credit both Andrea Volpato and Paulo Cunha Martins - Alchemy Color, link
+<https://github.com/andreavolpato/spektrafilm>, stay CC BY-SA 4.0 and note its own changes.
+
+Not licensed here: manufacturer datasheets are (c) their makers. They are cited by name (see `SOURCES.md`); the
+documents themselves and crops of their charts are not included, and they are
+not covered by CC BY-SA. Documents obtained via filmcolors.org are cited "Flueckiger, Timeline of Historical Film Colors"
+(CC BY-NC-ND 4.0). Brand and product names are trademarks of their owners; no affiliation is implied.

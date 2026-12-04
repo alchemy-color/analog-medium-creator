@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later — Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color. Data: CC BY-SA 4.0, derived from spektrafilm by Andrea Volpato. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analog Medium Creator (web)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="description" content="Characteristic, spectral and MTF curves traced from photographic film and paper datasheets, for research and simulation.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Analog Medium Creator — film datasheet curves">
+<meta property="og:description" content="Characteristic, spectral, MTF and granularity curves traced from photographic film and paper datasheets. Browse, compare, blend up to six films, edit curves.">
+<meta property="og:url" content="https://alchemy-color.github.io/analog-medium-creator/">
+<meta property="og:image" content="https://alchemy-color.github.io/analog-medium-creator/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Analog Medium Creator — film datasheet curves">
+<meta name="twitter:image" content="https://alchemy-color.github.io/analog-medium-creator/social.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="lft"><button id="filmsBtn" class="filmsbtn" title="The film list">☰ Films</button><a class="brand" href="#/" title="Back to the browser"><img src="favicon.svg" alt="" width="20" height="20">Analog Medium Creator</a><span class="muted tag">curves traced from manufacturer datasheets</span></div>
+  <nav>
+    <label class="muted" id="cropsLbl" hidden title="Datasheet crops behind the curves, or our own axes only"><input type="checkbox" id="crops" checked> Sheet crops</label>
+    <span class="seg big" id="views"><button data-v="#/" title="Browse one medium at a time">Browse</button><button data-v="#/compare" id="compareLink" title="Side by side, overlaid or blended: the media ticked in the list">Compare</button><button data-v="#/blend" title="Mix up to six films of the same kind into a new medium">Blend</button><button data-v="#/edit" title="Edit one medium's traced curves (Bézier editor); edits stay in this browser">Edit</button><button data-v="#/about" title="What this is, accuracy, licences, credits">About</button></span>
+  </nav>
+  <div class="rgt"><button class="tourbtn hq phq" title="Guide to this tab">?</button></div>
+</header>
+<div class="layout">
+  <aside class="side">
+    <div class="sbox">
+      <input id="q" type="search" title="Search names, brands, ISO, document names and variants" placeholder="Search films, brands, ISO…" autocomplete="off">
+      <div class="shd"><span>Category</span><button class="link" id="clear" hidden title="Clear the search, the category and the brand">Clear filters</button></div>
+      <div class="chips" id="groups"></div>
+      <label class="srow" title="Only this maker's media"><span>Brand</span><select id="brand"><option value="">All brands</option></select></label>
+      <div class="srow" title="Order of the list (does not hide anything)"><span>Sort</span><select id="sort">
+        <option value="name">Name</option>
+        <option value="brand">Brand</option>
+        <option value="added">Date added</option>
+        <option value="iso">ISO</option>
+        <option value="year">Year</option>
+      </select><button id="dir" title="Reverse the order">↑</button></div>
+    </div>
+    <div class="lhead" id="selbar"><span id="count" title="Films in the list (variants grouped) · traced media in all"></span><span class="sp"></span><span id="selN"></span><button id="selClear" class="link" title="Untick every film (empties the compare set)">Untick</button></div>
+    <ul id="list" class="list"></ul>
+    <div class="grip" id="grip" title="Drag to resize the list"></div>
+    <div class="coffee"><a class="bmc" href="https://buymeacoffee.com/alchemycolor" target="_blank" rel="noopener" title="Support the project (opens buymeacoffee.com)">☕ Buy me a coffee</a></div>
+  </aside>
+  <main id="main"></main>
+  <div id="scrim"></div>
+</div>
+<footer class="foot"><div>Paulo Cunha Martins - <a class="ac" href="https://alchemycolor.com" target="_blank" rel="noopener">Alchemy Color</a> · data CC BY-SA 4.0, derived from <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a> by Andrea Volpato · datasheets © their makers · <a href="#/about">credits</a></div>
+<div class="disc" title="See About for the full notes">For research and reference only. Curves are traces of the makers' published charts and may contain errors: check the datasheet before relying on a value. Independent project, not affiliated with or endorsed by any manufacturer; brand names are trademarks of their owners.</div></footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

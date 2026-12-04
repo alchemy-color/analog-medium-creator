@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use these curves or this tool, please cite it as below, and cite spektrafilm and the manufacturers' datasheets."
+title: "Analog Medium Creator (web): photographic film and paper datasheet curves"
+type: software
+authors:
+  - family-names: "Cunha Martins"
+    given-names: "Paulo"
+    affiliation: "Alchemy Color"
+    website: "https://alchemycolor.com"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/alchemy-color/analog-medium-creator"
+url: "https://alchemy-color.github.io/analog-medium-creator/"
+date-released: "2026-12-04"
+keywords: [photographic film, datasheet, characteristic curve, spectral sensitivity, MTF, film simulation, spektrafilm]
+abstract: >-
+  Characteristic, spectral sensitivity, dye density, MTF and granularity curves traced from manufacturer datasheets
+  of photographic films and papers, with a browser to view, compare, blend and edit them. Code GPL-3.0-or-later;
+  curve data CC BY-SA 4.0, derived from spektrafilm.
+references:
+  - type: software
+    title: "spektrafilm"
+    authors:
+      - family-names: "Volpato"
+        given-names: "Andrea"
+    url: "https://github.com/andreavolpato/spektrafilm"

@@ -1,0 +1,16 @@
+Changes to spektrafilm profile data in this repository (as asked in SPEKTRAFILM_LICENSE.txt)
+Modified by Paulo Cunha Martins - Alchemy Color
+
+Base: spektrafilm profiles and templates by Andrea Volpato,
+https://github.com/andreavolpato/spektrafilm (src/spektrafilm/data/profiles), CC BY-SA 4.0.
+
+2026-11-29  First web dataset (tools/export_web_db.py)
+- Datasheet media (status "profile"): new profiles built on spektrafilm templates. Characteristic curves, spectral
+  sensitivities, dye densities (where printed), MTF and granularity re-extracted from the manufacturers' published
+  datasheets; the template supplies the profile structure and any data the sheet does not print (noted per medium).
+- Profile curves here are a reduced copy of each profile: density curves, log sensitivity, channel / base / midscale
+  densities only; thinned (Ramer-Douglas-Peucker, 0.08 % of the chart span) and rounded to 5 significant digits.
+  They are for viewing, not a drop-in replacement for the full profiles.
+
+2026-12-04  Only our own datasheet extractions (605 media); bundled spektrafilm and Negs media removed. Profile
+  curves kept only for media without a sheet extraction.
