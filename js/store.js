@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later — Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color
 import { sheetMap } from "./plot.js";
+import { applyReviews } from "./local.js";
 // Data loading, local edit sessions (localStorage) and review export in the analysis/reviews/<id>.json format.
 let INDEX = null;
 const CACHE = new Map();
@@ -11,7 +12,7 @@ export async function loadIndex() {
 /** a medium made in this browser (a saved blend) is served from memory like a fetched one */
 export function putMedium(id, rec) { CACHE.set(id, Promise.resolve(rec)); }
 export async function loadMedium(id) {
-  if (!CACHE.has(id)) CACHE.set(id, fetch(`data/media/${encodeURIComponent(id)}.json`).then((r) => (r.ok ? r.json() : null)));
+  if (!CACHE.has(id)) CACHE.set(id, fetch(`data/media/${encodeURIComponent(id)}.json`).then((r) => (r.ok ? r.json() : null)).then(applyReviews));
   return CACHE.get(id);
 }
 

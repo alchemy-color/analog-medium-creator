@@ -5,6 +5,7 @@
 // and handles; Alt-drag a handle breaks the smooth anchor, double-click an anchor makes it smooth again.
 // Edits are a temporary version (memory) until saved; leaving with unsaved edits asks first.
 import { plot, el, curveStyle, KIND, extent } from "./plot.js";
+import { LOCAL, setReview, applyReviews } from "./local.js";
 import { getSession, putSession, chartSession, chartState, baseCurves, buildReview, sessionFromReview, download,
   editState, saveSession, discardTemp, deleteSaved } from "./store.js";
 
@@ -277,7 +278,10 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
   });
   const rv = rec.review?.charts?.[kind] || {};
   $("#note").value = sess.charts[kind]?.note ?? rv.note ?? "";
-  main.querySelectorAll("#status button").forEach((b) => b.addEventListener("click", () => { chartSession(sess, kind).status = b.dataset.v; putSession(rec.id, sess); draw(); }));
+  main.querySelectorAll("#status button").forEach((b) => b.addEventListener("click", async () => {
+    chartSession(sess, kind).status = b.dataset.v; putSession(rec.id, sess); draw();
+    if (LOCAL.on) try { await setReview(rec.id, kind, b.dataset.v); applyReviews(rec); } catch (err) { alert("Review not saved to the project: " + err.message); }   // local server: analysis/reviews/<id>.json
+  }));
   $("#note").addEventListener("input", (e) => { chartSession(sess, kind).note = e.target.value; putSession(rec.id, sess); versionUI(); });
   $("#save").addEventListener("click", () => { saveSession(rec.id); sess = getSession(rec.id); draw(); });
   $("#discard").addEventListener("click", () => { discardTemp(rec.id); sess = getSession(rec.id); NODES.clear(); undo = []; redo = []; selectCurve(active); });

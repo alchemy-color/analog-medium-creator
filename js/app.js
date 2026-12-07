@@ -3,6 +3,7 @@ import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, e
 import { plot, legend, curveStyle, KIND, ORDER, extent, settings, pathD, selections, intervalStats } from "./plot.js";
 import { renderEditor } from "./editor.js";
 import { commonAxes } from "./scale.js";
+import { LOCAL, initLocal, setFlag, applyFlags, pdfURL } from "./local.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -184,9 +185,29 @@ function blendDocs(rec) {
     ${Object.keys(b.weights || {}).filter((k) => k !== "all").map((k) => `<p class="muted">${esc(KIND[k]?.title || k)}: ${b.weights[k].map((v, i) => `${LETTER[i]} ${v} %`).join(" · ")}</p>`).join("")}
     <p class="muted">Made in this browser; the source films' documents are on their own pages.</p>`;
 }
+// Local build: your rating / verified lock / hidden, written to analysis/user_flags.json as the Mac app does
+function localCtl(row) {
+  const r = row.rating || 0;
+  return `<span class="lctl" title="Saved in the project (analysis/user_flags.json); the tools read it">
+    <span class="stars" title="Your rating of this extraction (click the same star again to clear)">${[1, 2, 3, 4, 5].map((n) => `<button data-rate="${n}" class="${n <= r ? "on" : ""}">${n <= r ? "★" : "☆"}</button>`).join("")}</span>
+    <button data-lflag="verified" class="${row.verified ? "on ok" : ""}" title="${row.verified ? "Verified on " + esc(row.verified) + ": locked, batch tools skip it. Click to unlock" : "Verified: lock this extraction (batch tools skip it)"}">${row.verified ? "Verified ✓" : "Verify"}</button>
+    <button data-lflag="hidden" class="${row.hidden ? "on hid" : ""}" title="${row.hidden ? "Hidden in the app. Click to show it again" : "Hide this medium in the app (not relevant)"}">${row.hidden ? "Hidden" : "Hide"}</button></span>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest?.(".lctl button"); if (!b || !LOCAL.on) return;
+  const id = location.hash.match(/^#\/m\/([^/?]+)/)?.[1]; const row = id && BY[decodeURIComponent(id)]; if (!row) return;
+  let key, val;
+  if (b.dataset.rate) { key = "rating"; val = +b.dataset.rate === row.rating ? null : b.dataset.rate; }
+  else if (b.dataset.lflag === "verified") { key = "verified"; val = row.verified ? null : new Date().toISOString().slice(0, 10); }
+  else { key = "hidden"; val = row.hidden ? null : "yes"; }
+  if (key === "verified" && val === null && !confirm(`Unlock ${row.name}? Batch tools may then re-extract it.`)) return;
+  try { await setFlag([row.id], key, val); applyFlags(row); route(); } catch (err) { alert("Not saved: " + err.message); }
+});
+
 function docsHTML(rec) {
   if (rec?.blend) return `<h4>Documents &amp; notes <small>blend</small></h4>${blendDocs(rec)}`;
   const src = (rec?.sources || []).map((s) => `<li>${esc(s.title || s.document)}${s.title && s.title !== s.document ? ` <span class="muted">(${esc(s.document)})</span>` : ""}${s.pages ? `, p. ${esc(s.pages)}` : ""}${
+    LOCAL.on && /\.pdf$/i.test(s.document || "") ? ` <a class="lpdf" href="${pdfURL(rec.id, s.document, String(s.pages || "").match(/\d+/)?.[0])}" target="_blank" title="The PDF in your Film database">open local PDF ↗</a>` : ""}${
     ((l) => (l ? ` <a href="${esc(l.url)}" rel="noopener" target="_blank">open PDF ↗</a> <span class="muted">${esc(l.label)}${/filmcolors/.test(l.label) ? " — Flueckiger, <i>Timeline of Historical Film Colors</i>" : ""}</span>` : ""))((s.via || []).find((v) => v.url))}</li>`).join("") || "<li class='muted'>none recorded</li>";
   const notes = (rec?.notes || []).map((n) => `<li>${esc(n)}</li>`).join("") || "<li class='muted'>none</li>";
   return `<h4>Documents &amp; notes <small>${(rec?.sources || []).length} document${(rec?.sources || []).length === 1 ? "" : "s"}</small></h4><div class="ph">Source documents</div><ul class="src">${src}</ul>
@@ -254,11 +275,11 @@ async function renderDetail(id) {
           ${rec?.blend ? `<button data-x="blendproj">Blend project — .blend.json</button>` : ""}<button data-x="json">Curves — JSON</button><button data-x="csv">Curves — CSV</button>
           <span class="muted">Curves: CC BY-SA 4.0, with attribution. Your edits are exported from the Edit tab.</span></div></span></span>
         ${row.mine ? `<span class="acts"><button id="reBlend" title="Open this blend's recipe in the Blend tab">Open in Blend</button><button id="delBlend" class="tint-red" title="Delete this blend from this browser">Delete blend</button></span>` : ""}
-        ${row.verified ? '<span class="badge ok">verified</span>' : ""}${row.hidden ? '<span class="badge hid">hidden in the app</span>' : ""}</div>
+        ${LOCAL.on ? "" : `${row.verified ? '<span class="badge ok">verified</span>' : ""}${row.hidden ? '<span class="badge hid">hidden in the app</span>' : ""}`}</div>
       <div class="meta">${esc(meta)}${variantLine(row) ? " · " + variantLine(row) : ""}</div>
       <div class="desc" title="${row.headline_quote ? "The maker's own description, quoted from the datasheet" : "Short description"}">${!row.headline || /^no manufacturer/i.test(row.headline) || row.headline.replace(/\W/g, "").toLowerCase() === ((row.brand || "") + row.name).replace(/\W/g, "").toLowerCase() ? "&nbsp;"
         : row.headline_quote ? `<q>${esc(row.headline)}</q> <span class="muted">— ${esc(row.brand || "the maker")}, datasheet</span>` : esc(row.headline)}</div>
-      <div class="vopts">${axesSwitch()}${statsSwitch()}${famOf(id).length > 1 ? `<label class="vsel" title="Other versions of this film (development, push / pull, grade, edition…)">Version <select id="variant" class="pill"></select></label>` : ""}</div></div><div class="aux" title="What the pointer is over"><h4>Help <small>hover anything</small><span class="sp"></span><button class="tourbtn hq" title="Guide to this tab: what it does and where everything is">?</button></h4><div class="hnow"></div></div></div>
+      <div class="vopts">${axesSwitch()}${statsSwitch()}${LOCAL.on ? localCtl(row) : ""}${famOf(id).length > 1 ? `<label class="vsel" title="Other versions of this film (development, push / pull, grade, edition…)">Version <select id="variant" class="pill"></select></label>` : ""}</div></div><div class="aux" title="What the pointer is over"><h4>Help <small>hover anything</small><span class="sp"></span><button class="tourbtn hq" title="Guide to this tab: what it does and where everything is">?</button></h4><div class="hnow"></div></div></div>
     <div class="charts" id="charts"></div>
     <div class="grip vgrip" id="rgrip" title="Drag to resize the charts against the side panels"></div>
     <div class="rarea"><section class="pane props" title="Catalogue facts of this medium"><h4>Properties <small>${esc(row.group || "")}</small></h4><div class="props">${kv.map(([k, v, h]) => `<div><span>${k}</span><b>${h || (v === undefined || v === null || v === "" ? dash : esc(v))}</b></div>`).join("")}</div></section>
@@ -1414,6 +1435,7 @@ async function init() {
   if (NOEXPORT) { new MutationObserver(lockExports).observe(document.body, { childList: true, subtree: true });
     document.addEventListener("click", (e) => { if (e.target.closest?.("button.noexp")) { e.preventDefault(); e.stopImmediatePropagation(); soonSheet(); } }, true); }
   IDX = await loadIndex(); ROWS = IDX.media; for (const r of ROWS) BY[r.id] = r;
+  if (IDX.local && await initLocal()) for (const r of ROWS) applyFlags(r);   // local server: live flags (tools/amc_local_server.py)
   for (const r of ROWS) (FAM[baseId(r.id)] ||= []).push(r);
   for (const f of Object.values(FAM)) f.sort((a, b) => isVariant(a) - isVariant(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   for (const id of LS.get("blends", [])) { const b = LS.get("blend:" + id, null); if (b?.row && b?.rec) addBlend(b.row, b.rec); }   // this browser's saved blends

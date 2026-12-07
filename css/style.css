@@ -940,3 +940,12 @@ input.noexp { opacity: .45; }
 .dhead .hl { display: flow-root; }
 .dhead a.roll { float: left; height: 92px; margin-right: 12px; border-radius: 6px; overflow: hidden; background: #fff; cursor: zoom-in; }
 .dhead a.roll img { height: 100%; max-width: 140px; object-fit: contain; display: block; }
+/* local build: rating / verified / hidden controls (tools/amc_local_server.py) */
+.lctl { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; flex: none; }
+.lctl .stars { display: inline-flex; }
+.lctl .stars button { border: 0; background: none; padding: 0 1px; font-size: 16px; color: var(--muted); cursor: pointer; }
+.lctl .stars button.on { color: #f5c542; }
+.lctl > button { padding: 3px 10px; }
+.lctl > button.on.ok { background: var(--ok); color: #000; border-color: transparent; }
+.lctl > button.on.hid { background: var(--muted); color: #000; border-color: transparent; }
+a.lpdf { white-space: nowrap; }
