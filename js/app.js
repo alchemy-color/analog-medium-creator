@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later — Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color
-import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, editedIds, buildReview, download, editState, unsavedIds, saveSession, discardTemp, sessionFromReview } from "./store.js";
+import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, editedIds, buildReview, download, editState, unsavedIds, saveSession, discardTemp, sessionFromReview, deleteSaved } from "./store.js";
 import { plot, legend, curveStyle, KIND, ORDER, extent, settings, pathD, selections, intervalStats } from "./plot.js";
 import { renderEditor } from "./editor.js";
 import { commonAxes } from "./scale.js";
-import { LOCAL, initLocal, setFlag, applyFlags, pdfURL } from "./local.js";
+import { LOCAL, initLocal, setFlag, applyFlags, pdfURL, saveToProject } from "./local.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -1146,7 +1146,10 @@ async function renderEditOverview(id) {
     <div class="rarea"><section class="pane props" title="The charts of this film"><h4>Charts <small>${list.filter((c) => !c.noEdit).length} editable</small></h4><div class="crows">${list.filter((c) => !c.noEdit).map(crow).join("") || `<p class="muted">No curves to edit.</p>`}</div></section>
       <section class="pane docs"><h4>Version</h4><p class="note">${st === "unsaved" ? "Your changes are temporary: a reload drops them. Save keeps them in this browser." : st === "saved" ? "This browser holds a saved version of this film. Export it to apply it in the project." : "No edits yet: the curves as traced."}</p>
         <div class="btns"><button id="ovExport" ${Object.keys(sess.charts || {}).length ? "" : "disabled"} title="Download this film's review file for the project">Export review JSON</button>
-        <label class="btnlike" title="Load a review file exported earlier">Import…<input type="file" id="ovImp" accept=".json" hidden></label></div></section>
+        <label class="btnlike" title="Load a review file exported earlier">Import…<input type="file" id="ovImp" accept=".json" hidden></label></div>
+        ${LOCAL.on ? `<div class="btns"><button id="ovProj" ${Object.keys(sess.charts || {}).length ? "" : "disabled"} title="Write this film's edits into analysis/reviews/${esc(id)}.json (tools/import_web_review.py: backup first; verified media are refused)">Save to project</button>
+          <button id="ovRebuild" class="primary" ${Object.keys(sess.charts || {}).length ? "" : "disabled"} title="Save to the project, then rebuild the profile and plugin package (tools/apply_review.py), as the Mac app's Save &amp; Rebuild">Save &amp; Rebuild</button></div>
+          <pre id="ovLog" class="joblog" hidden></pre>` : ""}</section>
       <div class="hgrip" id="hgrip" title="Drag to share the height between the upper and lower panels (double-click: reset)"></div>
       <section class="pane provp" id="myed">${myEditsHTML(id)}</section>
       <section class="pane helpc" id="helpc"><h4>Guide <small>mouse and keys</small></h4><div class="hguide">${EDIT_GUIDE}</div></section></div></div>`;
@@ -1156,6 +1159,18 @@ async function renderEditOverview(id) {
   $("#ovSave").addEventListener("click", () => { saveSession(id); again(); });
   $("#ovDiscard").addEventListener("click", () => { discardTemp(id); again(); });
   $("#ovExport").addEventListener("click", () => download(`${id}.json`, buildReview(rec, getSession(id), row.colour === "bw")));
+  for (const [bid, rebuild] of [["ovProj", false], ["ovRebuild", true]]) $("#" + bid)?.addEventListener("click", async () => {
+    if (editState(id) === "unsaved") saveSession(id);
+    const review = buildReview(rec, getSession(id), row.colour === "bw");
+    if (!Object.keys(review.charts).length) return alert("No edits to save.");
+    const log = $("#ovLog"); log.hidden = false; $("#ovProj").disabled = $("#ovRebuild").disabled = true;
+    try {
+      const ok = await saveToProject(review, rebuild, (t) => { log.textContent = t; log.scrollTop = log.scrollHeight; });
+      if (ok && confirm("Saved in the project. Drop this browser's copy of the edits and reload the film from the project?")) { deleteSaved(id); location.reload(); }
+      else if (!ok) alert("Not done: see the log.");
+    } catch (err) { alert("Not saved: " + err.message); }
+    finally { $("#ovProj") && ($("#ovProj").disabled = $("#ovRebuild").disabled = false); }
+  });
   $("#ovImp").addEventListener("change", async (e) => { const f = e.target.files[0]; if (!f) return;
     try { const j = JSON.parse(await f.text()); if (j.stock && j.stock !== id && !confirm(`This file is for ${j.stock}, not ${id}. Load anyway?`)) return;
       putSession(id, sessionFromReview(rec, j)); again(); } catch (err) { alert("Not a review JSON: " + err.message); } });

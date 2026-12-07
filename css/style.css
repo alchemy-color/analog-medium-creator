@@ -955,3 +955,4 @@ a.lpdf { white-space: nowrap; }
 #cropsLbl[hidden] { display: none; }
 #cropOp { width: 80px; accent-color: var(--accent); }
 #cropOpV { min-width: 3.2em; font-variant-numeric: tabular-nums; }
+pre.joblog { max-height: 180px; overflow: auto; font-size: 11px; background: var(--bg, #111); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; margin-top: 8px; }

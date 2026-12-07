@@ -48,3 +48,15 @@ export function applyReviews(rec) {
 }
 
 export const pdfURL = (id, doc, page) => `pdf/${encodeURIComponent(id)}/${encodeURIComponent(doc)}${page ? "#page=" + page : ""}`;
+
+/** Save this film's review into the project (tools/import_web_review.py), optionally rebuild (tools/apply_review.py);
+ *  onLog gets the job's log while it runs; resolves true when it finished well. */
+export async function saveToProject(review, rebuild, onLog) {
+  await post("api/save-review", { review, rebuild });
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 700));
+    const j = await (await fetch("api/job", { cache: "no-store" })).json();
+    onLog?.(j.log);
+    if (!j.running) return !!j.ok;
+  }
+}
