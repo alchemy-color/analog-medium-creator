@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later — Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color
-import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, editedIds, buildReview, download, editState, unsavedIds, saveSession, discardTemp, sessionFromReview, deleteSaved } from "./store.js";
+import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, editedIds, buildReview, download, editState, unsavedIds, saveSession, discardTemp, sessionFromReview, deleteSaved, sheetOf } from "./store.js";
 import { plot, legend, curveStyle, KIND, ORDER, extent, settings, pathD, selections, intervalStats } from "./plot.js";
 import { renderEditor } from "./editor.js";
 import { commonAxes } from "./scale.js";
@@ -104,7 +104,7 @@ function chartsOf(rec, row) {
     const ch = rec.charts?.[k]; if (!ch) continue;
     const origin = ch.origin || "sheet", ed = editable(k, ch);
     const { curves, aliases } = ed ? chartState(rec, k, sess, row.colour === "bw") : { curves: ch.curves, aliases: {} };
-    out.push({ kind: k, curves, aliases, origin, noEdit: !ed, ch: { ...ch, kind: k },
+    out.push({ kind: k, curves, aliases, origin, noEdit: !ed, ch: { ...ch, kind: k, sheet: sheetOf(rec, k, sess) },
       edited: ed && (!!Object.keys(sess.charts[k]?.edited || {}).length || !!(sess.charts[k]?.deleted || []).length),
       editedCurves: new Set(ed ? Object.keys(curves).filter((n) => (aliases[n] || [n]).some((a) => sess.charts[k]?.edited?.[a])) : []),
       editKind: ed ? editState(rec.id) : null,
@@ -1199,6 +1199,9 @@ async function renderEdit(id, kind) {
       <div class="ekinds"><span class="seg" id="ekinds">${kinds.map(kbtn).join("")}</span></div>
       <div class="etools"><button id="undo" title="Undo the last change (⌘Z)">↶ Undo</button><button id="redo" title="Redo what you undid (⇧⌘Z)">↷ Redo</button><span class="vsep"></span>${sw("lockx", false, "Lock x: vertical moves only", "Lock x off", "When on, dragging an anchor moves it up and down only (x stays where it was traced)")}
         ${sw("showorig", true, "Show traced", "Traced hidden", "Draw the traced curve thin under the curve you edited")}
+        <span class="vsep"></span><span class="seg" id="tool" title="What a drag on the chart moves (Scale / Image need the sheet crop: Sheet crops on)"><button data-t="curves" title="Edit the curves (anchors and handles)">Curves</button><button data-t="scale" title="Move the scale: drag it onto the sheet's printed gridlines (its origin corner is orange); the sliders stretch it">Scale</button><button data-t="image" title="Move the sheet image: drag; Alt-drag scales it. The curves do not move">Image</button></span>
+        <span id="scaleTools" class="stools" hidden><label title="Stretch the x scale about its origin corner">X <input type="range" id="kx" min="0.8" max="1.25" step="0.0005"><span id="kxv"></span></label><label title="Stretch the y scale about its origin corner">Y <input type="range" id="ky" min="0.8" max="1.25" step="0.0005"><span id="kyv"></span></label><button id="rscale" title="Back to the extraction's own scale">Reset scale</button></span>
+        <span id="imgTools" class="stools" hidden><button id="rimg" title="Back to the crop's own position">Reset image</button></span>
         <span class="vsep"></span><button id="reset" title="Back to the traced curve (drops this curve's edits)">Reset curve</button><button id="del" title="Remove this curve from the chart (restorable in Curves)">Delete curve</button>
         ${origin !== "sheet" ? `<span class="badge warn" title="These curves were not traced from this medium's datasheet${(ch.from || []).length ? " (" + esc(names(ch.from)) + ")" : ""}; an edit makes them your own estimate">not from the sheet: ${esc(ORIGIN[origin]?.label || origin)}</span>` : ""}</div>
     </div><div class="aux" title="What the pointer is over"><h4>Help <small>hover anything</small><span class="sp"></span><button class="tourbtn hq" title="Guide to this tab: what it does and where everything is">?</button></h4><div class="hnow"></div></div></div>
@@ -1238,7 +1241,7 @@ function renderAbout() {
   <p>The web version of <b>Analog Medium Creator</b>: ${ROWS.length} film, paper and instant media traced from manufacturer
   datasheets for the <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a> simulation. Dataset ${esc(IDX.generated)}.</p>
   <p>${IDX.public || IDX.crops === false ? "Each chart is drawn on our own axes over the sheet's printed ranges; the source documents are linked, not included."
-    : "Each chart shows the datasheet's chart (crop, 50 % by default: slider beside Sheet crops) with our extracted curves on top."}
+    : "Each chart shows the datasheet's chart (crop, 25 % by default: slider beside Sheet crops) with our extracted curves on top."}
   Solid curves are read off the film's own datasheet; <b>dashed</b> ones are not (borrowed from similar films, the profile's template,
   modelled, or the built profile) — every chart says which. Inferred figures are estimates, never measurements. The interlayer value is
   a render setting of the model (interlayer rule against Portra 400), not datasheet data.</p>
@@ -1464,8 +1467,10 @@ async function init() {
   settings.crops = hasCrops && LS.get("crops", true); $("#crops").checked = settings.crops;
   $("#cropsLbl").hidden = !hasCrops;
   const cropOp = (v) => { document.documentElement.style.setProperty("--crop-op", v / 100); $("#cropOp").value = v; $("#cropOpV").textContent = v + " %"; };
-  cropOp(LS.get("cropOp", 50));   // opacity of the sheet crops (user 2026-12-07: slider, 50 % by default)
-  $("#cropOp").addEventListener("input", (e) => { cropOp(+e.target.value); LS.set("cropOp", +e.target.value); });
+  cropOp(LS.get("cropOp2", 25));   // opacity of the sheet crops (user 2026-12-07: slider, 25 % by default)
+  $("#cropOp").addEventListener("input", (e) => { cropOp(+e.target.value); LS.set("cropOp2", +e.target.value); });
+  settings.ink = LS.get("cropMode", "paper") === "ink"; $("#cropMode").value = settings.ink ? "ink" : "paper";   // Paper / Ink (user 2026-12-07)
+  $("#cropMode").addEventListener("change", (e) => { settings.ink = e.target.value === "ink"; LS.set("cropMode", e.target.value); route(); });
   $("#views").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) location.hash = b.dataset.v === "#/" && location.hash.startsWith("#/edit/") ? `#/m/${encodeURIComponent(currentId())}` : b.dataset.v === "#/" ? `#/m/${encodeURIComponent(LS.get("last", shown[0]?.id || ""))}` : b.dataset.v; });
   document.addEventListener("keydown", onKey);
   document.addEventListener("keydown", (e) => {   // Blend: ⌘Z undo, ⇧⌘Z / ⌘Y redo

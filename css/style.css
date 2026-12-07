@@ -957,5 +957,18 @@ a.lpdf { white-space: nowrap; }
 #cropOpV { min-width: 3.2em; font-variant-numeric: tabular-nums; }
 pre.joblog { max-height: 180px; overflow: auto; font-size: 11px; background: var(--bg, #111); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; margin-top: 8px; }
 /* our calibration over the sheet crop: must sit on the sheet's own gridlines (2026-12-07) */
-.scaleov line { stroke: #00b7ff; stroke-width: 1.1; stroke-dasharray: 5 3; opacity: .95; vector-effect: non-scaling-stroke; }
-.scaleov text { fill: #00b7ff; font-size: 10px; font-weight: 600; paint-order: stroke; stroke: #000; stroke-width: 2.5px; }
+.scaleov line { stroke: #ff3df2; stroke-width: 1.2; opacity: .7; vector-effect: non-scaling-stroke; }
+.eview .scaleov line { stroke-width: 1.6; opacity: .85; }
+.scaleov text { fill: #ff3df2; font-size: var(--fs, 11px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.scaleov rect.sb { fill: #000; fill-opacity: .8; stroke: #ff3df2; stroke-width: .8; vector-effect: non-scaling-stroke; }
+.crop.ink .cimg { filter: invert(1) hue-rotate(180deg); }
+
+/* editor Scale / Image tools (2026-12-07) */
+svg.tool-scale, svg.tool-image { cursor: move; }
+svg.tool-scale .bz, svg.tool-image .bz { pointer-events: none; }
+.anchorx circle { fill: rgba(255, 149, 0, .35); stroke: #ff9500; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.anchorx line { stroke: #ff9500; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.stools { display: inline-flex; gap: 10px; align-items: center; }
+.stools label { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+.stools input[type=range] { width: 110px; accent-color: #ff3df2; }
+.stools span { min-width: 4.2em; font-variant-numeric: tabular-nums; }

@@ -83,15 +83,16 @@ export function buildReview(rec, sess, bw) {
   const charts = {};
   for (const [kind, cs] of Object.entries(sess.charts)) {
     const rv = rec.review?.charts?.[kind] || {};
-    const touched = Object.keys(cs.edited || {}).length || (cs.deleted || []).length || cs.status || cs.note !== undefined;
+    const touched = Object.keys(cs.edited || {}).length || (cs.deleted || []).length || cs.status || cs.note !== undefined || cs.calfix || cs.align;
     if (!touched || !rec.charts?.[kind]) continue;
     const { curves, aliases } = chartState(rec, kind, { charts: { [kind]: cs } }, bw);
     const e = { status: cs.status || rv.status || "unreviewed", note: cs.note ?? rv.note ?? "" };
-    if (rv.align) e.align = rv.align;
+    const align = cs.align || rv.align, fix = cs.calfix || rv.calibration_fix;   // the editor's Image / Scale tools (2026-12-07)
+    if (align && align.join() !== "0,0,1,1") e.align = align;
     if (rv.added) e.added = rv.added;
     const del = [...new Set([...(rv.deleted || []), ...(cs.deleted || [])])].sort();
     if (del.length) e.deleted = del;
-    const names = new Set([...Object.keys(rv.curves || {}), ...Object.keys(cs.edited || {})]);
+    const names = new Set([...Object.keys(rv.curves || {}), ...Object.keys(cs.edited || {}), ...(cs.calfix ? Object.keys(cs.edited || {}) : [])]);
     const out = {};
     for (const n of names) {
       if (del.includes(n)) continue;
@@ -104,9 +105,9 @@ export function buildReview(rec, sess, bw) {
       e.curves = sorted; e.base_curves = sorted;
       // a chart with an axis-calibration fix: the app keeps base_curves on the sheet's (unfixed) scale and re-applies the fix
       const sh = rec.charts[kind].sheet;
-      if (rv.calibration_fix && sh) {
-        const M = sheetMap({ ...sh, calfix: rv.calibration_fix });
-        e.calibration_fix = rv.calibration_fix;
+      if (fix && fix.join() !== "1,0,1,0" && sh) {
+        const M = sheetMap({ ...sh, calfix: fix });
+        e.calibration_fix = fix;
         e.base_curves = Object.fromEntries(Object.entries(sorted).map(([k, p]) => [k, p.map((q) => M.unfix(q).map((v) => +v.toPrecision(6)))]));
       }
       e.kink = Object.fromEntries(Object.keys(sorted).map((k) => [k, 0]));
@@ -119,6 +120,11 @@ export function buildReview(rec, sess, bw) {
     note: "Written by Analog Medium Browser (web). `curves` (final) replace the raw extraction in tools/build_profile.py; " +
       "base_curves / kink / rolloff let the editor resume. Merge with tools/import_web_review.py, then tools/apply_review.py.",
   };
+}
+/** The chart's sheet placement with this session's Scale (calibration fix) and Image (alignment) changes on top. */
+export function sheetOf(rec, kind, sess) {
+  const sh = rec.charts?.[kind]?.sheet, cs = sess?.charts?.[kind] || {};
+  return sh && { ...sh, ...(cs.calfix ? { calfix: cs.calfix } : {}), ...(cs.align ? { align: cs.align } : {}) };
 }
 /** Load a review file (from this site or the app) into the browser session as edits. */
 export function sessionFromReview(rec, review) {

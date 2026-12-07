@@ -50,6 +50,7 @@ function logTicks(a, b) {
     for (const m of [1, 2, 5]) { const v = m * Math.pow(10, e); if (v >= a * 0.999 && v <= b * 1.001) out.push(v); }
   return out;
 }
+export const niceTicks = (r, log) => (log ? logTicks(...r) : linTicks(...r));
 const fmt = (v) => Math.abs(v) >= 1000 || (Math.abs(v) < 0.01 && v !== 0) ? v.toExponential(0) : +v.toPrecision(4) + "";
 
 export function extent(seriesList, log, axis) {
@@ -87,18 +88,21 @@ function sheetPlot(host, { series, sheet, w = 440, xlabel }) {
   const [x0, y0, x1, y1] = sheet.crop, cw = x1 - x0, ch = y1 - y0, k = w / cw, h = ch * k;
   const svg = el("svg", { viewBox: `0 0 ${w} ${h.toFixed(1)}`, class: "plot sheet" }, host);
   // the crop as a whole (its page white included) fades into the chart's background: --crop-op slider (user 2026-12-07)
-  const cg = el("g", { class: "crop", style: "opacity: var(--crop-op, .5)" }, svg);
-  el("rect", { x: 0, y: 0, width: w, height: h, fill: "#fff" }, cg);
-  const a = sheet.align || [0, 0, 1, 1];
-  if (sheet.img) el("image", { href: sheet.img.startsWith("data:") ? sheet.img : "data/" + sheet.img, x: a[0] * k, y: a[1] * k,
-    width: cw * a[2] * k, height: ch * a[3] * k, preserveAspectRatio: "none" }, cg);
+  const cg = el("g", { class: "crop" + (settings.ink ? " ink" : ""), style: "opacity: var(--crop-op, .25)" }, svg);
+  // Ink mode (user 2026-12-07): vector sheets rendered without paper (transparent PNG), inverted to light ink on the
+  // dark chart; scans keep their paper, inverted ("dark sheet"). Paper mode: the page as printed.
+  if (!settings.ink) el("rect", { x: 0, y: 0, width: w, height: h, fill: "#fff" }, cg);
+  const a = sheet.align || [0, 0, 1, 1], src = settings.ink && sheet.ink ? sheet.ink : sheet.img;
+  if (src) el("image", { href: src.startsWith("data:") ? src : "data/" + src, x: a[0] * k, y: a[1] * k,
+    width: cw * a[2] * k, height: ch * a[3] * k, preserveAspectRatio: "none", class: "cimg" }, cg);
   const M = sheetMap(sheet);
   const sx = (v) => (M.ptx(v) - x0) * k, sy = (v) => (M.pty(v) - y0) * k;
   scaleOverlay(svg, sheet, M, sx, sy, w, h, x0, y0, k);
+  const crop = { k, x0, y0, w, h, cw, ch, M, topt: (px, py) => [px / k + x0, py / k + y0] };   // for the editor's scale / image tools
   const ix = (px) => M.datx(px / k + x0), iy = (py) => M.daty(py / k + y0);
   const layer = el("g", {}, svg);
   el("rect", { x: 0.5, y: 0.5, width: w - 1, height: h - 1, class: "frame" }, svg);
-  const t = { svg, layer, sx, sy, ix, iy, xlog: !!sheet.log, ylog: !!(sheet.log || sheet.ylog), sheet: true, xr: [0, 1], yr: [0, 1],
+  const t = { svg, layer, sx, sy, ix, iy, crop, xlog: !!sheet.log, ylog: !!(sheet.log || sheet.ylog), sheet: true, xr: [0, 1], yr: [0, 1],
     area: [0, 0, w, h], xlabelShort: shortX(xlabel), hoverSeries: series.filter((s) => s.cls !== "orig" && s.cls !== "halo") };
   for (const s of series) drawSeries(t, s);
   hover(t);
@@ -113,16 +117,26 @@ function scaleOverlay(svg, sheet, M, sx, sy, w, h, x0, y0, k) {
   const xr = [M.datx(fx0), M.datx(fx1)].sort((p, q) => p - q), yr = [M.daty(fy1), M.daty(fy0)].sort((p, q) => p - q);
   const xl = !!sheet.log, yl = !!(sheet.log || sheet.ylog);
   if (![...xr, ...yr].every(isFinite)) return;
-  const g = el("g", { class: "scaleov" }, svg);
+  const shown = svg.getBoundingClientRect().width, ds = shown > 20 ? w / shown : 1;   // viewBox units per screen pixel
+  const g = el("g", { class: "scaleov", style: `--fs: ${(11.5 * ds).toFixed(2)}px` }, svg);
+  const labs = [];
   for (const v of xl ? logTicks(...xr) : linTicks(...xr, 8)) {
     const X = sx(v); if (!(X >= X0 - 0.5 && X <= X1 + 0.5)) continue;
     el("line", { x1: X, x2: X, y1: Y0, y2: Y1 }, g);
-    el("text", { x: X + 2, y: Y1 - 3 }, g).textContent = fmt(v);
+    labs.push([fmt(v), X + 2 * ds, Y1 - 3 * ds, "start"]);
   }
   for (const v of yl ? logTicks(...yr) : linTicks(...yr, 6)) {
     const Y = sy(v); if (!(Y >= Y0 - 0.5 && Y <= Y1 + 0.5)) continue;
     el("line", { x1: X0, x2: X1, y1: Y, y2: Y }, g);
-    el("text", { x: X0 + 3, y: Y - 2 }, g).textContent = fmt(v);
+    labs.push([fmt(v), X0 + 3 * ds, Y - 3 * ds, "start"]);
+  }
+  const kept = [], gap = 3 * ds;   // a box behind each value; a value that would touch another is left out (never overlap)
+  for (const [t, x, y, a] of labs) {
+    const r = el("rect", { class: "sb", rx: 2 * ds }, g), tx = el("text", { x, y, "text-anchor": a }, g); tx.textContent = t;
+    let b; try { b = tx.getBBox(); } catch { continue; }
+    const box = { x: b.x - 2 * ds, y: b.y - 0.5 * ds, width: b.width + 4 * ds, height: b.height + ds };
+    if (box.width > 0 && kept.some((q) => box.x < q.x + q.width + gap && q.x < box.x + box.width + gap && box.y < q.y + q.height + gap && q.y < box.y + box.height + gap)) { r.remove(); tx.remove(); continue; }
+    kept.push(box); Object.entries(box).forEach(([kk, vv]) => r.setAttribute(kk, vv));
   }
 }
 

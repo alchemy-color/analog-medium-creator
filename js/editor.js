@@ -4,10 +4,10 @@
 // anchor (the segment is split exactly), right-click an anchor to delete it (the neighbours are refitted), drag anchors
 // and handles; Alt-drag a handle breaks the smooth anchor, double-click an anchor makes it smooth again.
 // Edits are a temporary version (memory) until saved; leaving with unsaved edits asks first.
-import { plot, el, curveStyle, KIND, extent } from "./plot.js";
+import { plot, el, curveStyle, KIND, extent, sheetMap, settings, niceTicks } from "./plot.js";
 import { LOCAL, setReview, applyReviews } from "./local.js";
 import { getSession, putSession, chartSession, chartState, baseCurves, buildReview, sessionFromReview, download,
-  editState, saveSession, discardTemp, deleteSaved } from "./store.js";
+  editState, saveSession, discardTemp, deleteSaved, sheetOf } from "./store.js";
 
 let W = 780, H = 470;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -90,7 +90,7 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
     <div id="status"></div><textarea id="note"></textarea><span id="vstate"></span><p id="vtext"></p><button id="save">Save</button><button id="discard">Discard</button>
     <button id="export">Export</button><input type="file" id="imp" hidden><button id="delsaved">Delete saved</button></aside></div>`;
   const $ = (s) => main.querySelector(s);
-  let active = null, undo = [], redo = [], T = null, nodes = null, selN = -1, lockx = false, showOrig = true;
+  let active = null, undo = [], redo = [], T = null, nodes = null, selN = -1, lockx = false, showOrig = true, tool = "curves";
   const size = () => { const box = $("#ed")?.parentElement; if (box && box.clientWidth > 100 && box.clientHeight > 100) { W = Math.round(box.clientWidth); H = Math.round(box.clientHeight); } };
   size();
   const NODES = new Map();   // curve name -> Bézier nodes (screen units), kept while this editor is open
@@ -132,6 +132,10 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
   }
   function draw() {
     const { curves, aliases } = state(), base = baseCurves(rec, kind), series = [];
+    if (ch.sheet && sess.charts[kind]?.calfix) {   // the traced curves re-expressed under your scale: same place on the sheet
+      const Mo = sheetMap({ ...ch.sheet, calfix: ch.sheet.calfix || [1, 0, 1, 0] }), Mn = sheetMap(sheetOf(rec, kind, sess));
+      for (const n of Object.keys(base)) base[n] = base[n].map((pt) => Mn.fix(Mo.unfix(pt)));
+    }
     let i = 0;
     for (const [n, p] of Object.entries(curves)) {
       const st = curveStyle(n, i++);
@@ -139,8 +143,9 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
       if (showOrig && isEdited(n) && n === active && base[n]) series.push({ pts: base[n], color: st.color, cls: "orig", title: "traced curve" });
       if (n !== active) series.push({ pts: p, ...st, cls: active ? "dim" : "", title: label(n, aliases) });
     }
-    T = plot($("#ed"), { series, xlog: ch.xlog, ylog: ch.ylog, xlabel: ch.xlabel || meta.x, ylabel: meta.y, w: W, h: H, fill: true, xr: RANGE.x, yr: RANGE.y, sheet: ch.sheet });
+    T = plot($("#ed"), { series, xlog: ch.xlog, ylog: ch.ylog, xlabel: ch.xlabel || meta.x, ylabel: meta.y, w: W, h: H, fill: true, xr: RANGE.x, yr: RANGE.y, sheet: sheetOf(rec, kind, sess) });
     T.svg.addEventListener("contextmenu", (e) => e.preventDefault());
+    toolLayer();
     T.hoverSeries = T.hoverSeries.filter((s) => s.cls !== "halo");
     if (active && curves[active]) T.hoverSeries.push({ pts: curves[active], color: curveStyle(active, Object.keys(curves).indexOf(active)).color, title: label(active, aliases) });
     if (active && nodes?.length) drawBezier(curves);
@@ -197,6 +202,11 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
   const snap = (name) => ({ name, prev: (sess.charts[kind]?.edited || {})[name], nodes: structuredClone(NODES.get(name) || nodes) });
   const pushUndo = () => { undo.push(snap(active)); redo = []; };
   function restore(u, into) {
+    if (u.chart !== undefined) {   // a Scale / Image step: the whole chart's session
+      into.push({ chart: structuredClone(sess.charts[kind] || null) });
+      if (u.chart) sess.charts[kind] = u.chart; else delete sess.charts[kind];
+      putSession(rec.id, sess); NODES.clear(); if (active) selectCurve(active); else draw(); toolUI(); return;
+    }
     into.push(snap(u.name));
     const cs = chartSession(sess, kind); const { aliases } = state();
     for (const a of aliases[u.name] || [u.name]) { if (u.prev) cs.edited[a] = u.prev; else delete cs.edited[a]; }
@@ -261,6 +271,84 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
     finish();
   }
 
+  // ---- Scale and Image tools (as in the Mac app's review editor, 2026-12-07) -------------------------------------
+  // Scale = the calibration fix [sx, ox, sy, oy] (true = sx·lin(extracted) + ox per axis): dragging moves the scale,
+  // the X / Y sliders stretch it about its origin corner (orange). The curves stay on the sheet's ink; their values
+  // change with the scale, so every curve of the chart becomes an edit (as in the app). Image = the crop's alignment
+  // [dx, dy (PDF points), sx, sy]: drag moves it, Alt-drag scales it; the curves do not move.
+  const ID = [1, 0, 1, 0];
+  const sh0 = () => ch.sheet && sheetOf(rec, kind, sess);
+  const fixOf = () => sess.charts[kind]?.calfix || ch.sheet?.calfix || ID;
+  const lin = (v, y) => { const s = ch.sheet; return s.log || (y && s.ylog) ? Math.log10(Math.max(v, 1e-9)) : y && s.ylog_data ? Math.pow(10, v) : v; };
+  function applyFix(f) {   // re-express every curve under the new fix: same place on the sheet, new values
+    const cs = chartSession(sess, kind), f0 = fixOf(), Mo = sheetMap({ ...ch.sheet, calfix: f0 }), Mn = sheetMap({ ...ch.sheet, calfix: f });
+    const { curves, aliases } = state();
+    for (const [n, p] of Object.entries(curves)) {
+      const q = p.map((pt) => Mn.fix(Mo.unfix(pt)).map(r6));
+      for (const a of aliases[n] || [n]) cs.edited[a] = q;
+    }
+    cs.calfix = f.map((v) => +v.toPrecision(8)); putSession(rec.id, sess);
+  }
+  function scaleAnchor() {   // the scale's origin corner in true units: 0 when on the axis, else its first tick
+    const fr = sh0().frame || [T.crop.x0, T.crop.y0, T.crop.x0 + T.crop.w / T.crop.k, T.crop.y0 + T.crop.h / T.crop.k], M = sheetMap(sh0());
+    const xr = [M.datx(fr[0]), M.datx(fr[2])].sort((p, q) => p - q), yr = [M.daty(fr[3]), M.daty(fr[1])].sort((p, q) => p - q);
+    const a = (r, log) => log ? niceTicks(r, true)[0] ?? r[0] : r[0] <= 0 && r[1] >= 0 ? 0 : niceTicks(r, false)[0] ?? r[0];
+    return [a(xr, !!ch.sheet.log), a(yr, !!(ch.sheet.log || ch.sheet.ylog))];
+  }
+  function stretch(axisX, k) {
+    const f = fixOf().slice(), [si, oi] = axisX ? [0, 1] : [2, 3], an = scaleAnchor(), av = lin(axisX ? an[0] : an[1], !axisX);
+    const u = (av - f[oi]) / f[si]; f[si] = 1 / k; f[oi] = av - f[si] * u; applyFix(f);
+  }
+  let rafP = 0; const redrawSoon = () => { if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; draw(); }); };
+  function toolLayer() {
+    T.svg.classList.add("tool-" + tool);
+    if (tool === "curves" || !T.crop) return;
+    if (tool === "scale") {   // the origin corner, as in the app
+      const an = scaleAnchor(), X = T.sx(an[0]), Y = T.sy(an[1]), g = el("g", { class: "anchorx" }, T.svg);
+      el("circle", { cx: X, cy: Y, r: 8 }, g); el("line", { x1: X - 14, x2: X + 14, y1: Y, y2: Y }, g); el("line", { x1: X, x2: X, y1: Y - 14, y2: Y + 14 }, g);
+    }
+    T.svg.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return; ev.preventDefault();
+      undo.push({ chart: structuredClone(sess.charts[kind] || null) }); redo = [];
+      const p0 = svgPt(ev), C = T.crop, cs = chartSession(sess, kind);
+      const raw = sheetMap({ ...ch.sheet, calfix: ID }), f0 = fixOf().slice(), a0 = (cs.align || ch.sheet.align || [0, 0, 1, 1]).slice();
+      const e0 = (p) => { const q = C.topt(p[0], p[1]); return [raw.datx(q[0]), raw.daty(q[1])]; };   // extracted units under the pointer
+      const s0 = e0(p0);
+      const mv = (e) => {
+        const p = svgPt(e);
+        if (tool === "scale") {
+          const s1 = e0(p), f = f0.slice();
+          f[1] = f0[1] - f0[0] * (lin(s1[0], false) - lin(s0[0], false)); f[3] = f0[3] - f0[2] * (lin(s1[1], true) - lin(s0[1], true));
+          applyFix(f);
+        } else {
+          const a = a0.slice();
+          if (e.altKey) { a[2] = Math.max(0.5, a0[2] * (1 + (p[0] - p0[0]) / C.w)); a[3] = Math.max(0.5, a0[3] * (1 + (p[1] - p0[1]) / C.h)); }
+          else { a[0] = a0[0] + (p[0] - p0[0]) / C.k; a[1] = a0[1] + (p[1] - p0[1]) / C.k; }
+          cs.align = a.map((v) => +v.toFixed(3)); putSession(rec.id, sess);
+        }
+        redrawSoon();
+      };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); draw(); toolUI(); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up);
+    });
+  }
+  function toolUI() {
+    const ok = !!(ch.sheet && settings.crops && ch.sheet.img);
+    main.querySelectorAll("#tool button").forEach((b) => { b.classList.toggle("on", b.dataset.t === tool); b.disabled = !ok && b.dataset.t !== "curves"; });
+    const st = $("#scaleTools"), it = $("#imgTools"); if (st) st.hidden = tool !== "scale"; if (it) it.hidden = tool !== "image";
+    const f = fixOf(), al = sess.charts[kind]?.align || ch.sheet?.align || [0, 0, 1, 1];
+    if ($("#kx")) { $("#kx").value = 1 / f[0]; $("#ky").value = 1 / f[2]; $("#kxv").textContent = "×" + (1 / f[0]).toFixed(3); $("#kyv").textContent = "×" + (1 / f[2]).toFixed(3); }
+    if ($("#rscale")) $("#rscale").disabled = f.join() === ID.join();
+    if ($("#rimg")) $("#rimg").disabled = al.join() === "0,0,1,1";
+  }
+  main.querySelectorAll("#tool button").forEach((b) => b.addEventListener("click", () => { tool = b.dataset.t; draw(); toolUI(); }));
+  for (const [id, ax] of [["kx", true], ["ky", false]]) {
+    $("#" + id)?.addEventListener("pointerdown", () => { undo.push({ chart: structuredClone(sess.charts[kind] || null) }); redo = []; });
+    $("#" + id)?.addEventListener("input", (e) => { stretch(ax, +e.target.value); redrawSoon(); toolUI(); });
+  }
+  $("#rscale")?.addEventListener("click", () => { undo.push({ chart: structuredClone(sess.charts[kind] || null) }); redo = []; applyFix(ID); draw(); toolUI(); });
+  $("#rimg")?.addEventListener("click", () => { undo.push({ chart: structuredClone(sess.charts[kind] || null) }); redo = []; chartSession(sess, kind).align = [0, 0, 1, 1]; putSession(rec.id, sess); draw(); toolUI(); });
+
   $("#lockx").addEventListener("change", (e) => (lockx = e.target.checked));
   $("#showorig")?.addEventListener("change", (e) => { showOrig = e.target.checked; draw(); });
   $("#undo").addEventListener("click", () => { const u = undo.pop(); if (u) restore(u, redo); });
@@ -313,7 +401,7 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
     else if ((k === "backspace" || k === "delete") && selN > 0 && nodes && selN < nodes.length - 1) { e.preventDefault(); delAnchor(selN); }
   };
   document.addEventListener("keydown", onKey);
-  draw();
+  draw(); toolUI();
   const first = Object.keys(state().curves)[0]; if (first) selectCurve(opts.curve && state().curves[opts.curve] ? opts.curve : first);
   return {
     /** redraw at the cell's new size; anchors and handles move with the axes (through data units) */
