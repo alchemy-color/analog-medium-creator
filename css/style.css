@@ -972,3 +972,8 @@ svg.tool-scale .bz, svg.tool-image .bz { pointer-events: none; }
 .stools label { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
 .stools input[type=range] { width: 110px; accent-color: #ff3df2; }
 .stools span { min-width: 4.2em; font-variant-numeric: tabular-nums; }
+/* edit mode: thick curves, readable over the sheet crop (user 2026-12-07) */
+.eview svg.plot path.c { stroke-width: 3.2; }
+.eview svg.plot path.c.dim { stroke-width: 2.4; }
+.eview svg.plot path.c.orig { stroke-width: 1.6; }
+.eview .bz rect.anchor { stroke-width: 2.2; }
