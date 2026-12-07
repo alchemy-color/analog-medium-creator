@@ -279,7 +279,7 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
   const ID = [1, 0, 1, 0];
   const sh0 = () => ch.sheet && sheetOf(rec, kind, sess);
   const fixOf = () => sess.charts[kind]?.calfix || ch.sheet?.calfix || ID;
-  const lin = (v, y) => { const s = ch.sheet; return s.log || (y && s.ylog) ? Math.log10(Math.max(v, 1e-9)) : y && s.ylog_data ? Math.pow(10, v) : v; };
+  const lin = (v, y) => { const s = ch.sheet; return (y ? s.log || s.ylog : s.log || s.xlog) ? Math.log10(Math.max(v, 1e-9)) : y && s.ylog_data ? Math.pow(10, v) : v; };
   function applyFix(f) {   // re-express every curve under the new fix: same place on the sheet, new values
     const cs = chartSession(sess, kind), f0 = fixOf(), Mo = sheetMap({ ...ch.sheet, calfix: f0 }), Mn = sheetMap({ ...ch.sheet, calfix: f });
     const { curves, aliases } = state();
@@ -293,7 +293,7 @@ export function renderEditor(main, rec, row, kind, opts = {}) {
     const fr = sh0().frame || [T.crop.x0, T.crop.y0, T.crop.x0 + T.crop.w / T.crop.k, T.crop.y0 + T.crop.h / T.crop.k], M = sheetMap(sh0());
     const xr = [M.datx(fr[0]), M.datx(fr[2])].sort((p, q) => p - q), yr = [M.daty(fr[3]), M.daty(fr[1])].sort((p, q) => p - q);
     const a = (r, log) => log ? niceTicks(r, true)[0] ?? r[0] : r[0] <= 0 && r[1] >= 0 ? 0 : niceTicks(r, false)[0] ?? r[0];
-    return [a(xr, !!ch.sheet.log), a(yr, !!(ch.sheet.log || ch.sheet.ylog))];
+    return [a(xr, !!(ch.sheet.log || ch.sheet.xlog)), a(yr, !!(ch.sheet.log || ch.sheet.ylog))];
   }
   function stretch(axisX, k) {
     const f = fixOf().slice(), [si, oi] = axisX ? [0, 1] : [2, 3], an = scaleAnchor(), av = lin(axisX ? an[0] : an[1], !axisX);

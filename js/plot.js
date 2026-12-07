@@ -70,7 +70,7 @@ export function extent(seriesList, log, axis) {
  *  calibration_fix (calfix [sx, ox, sy, oy] acting on the printed scale). */
 export function sheetMap(sh) {
   const c = sh.calfix || [1, 0, 1, 0], [a0, a1] = sh.ax, [b0, b1] = sh.ay;
-  const lx = (v) => (sh.log ? Math.log10(Math.max(v, 1e-9)) : v), ux = (v) => (sh.log ? Math.pow(10, v) : v);
+  const lx = (v) => ((sh.log || sh.xlog) ? Math.log10(Math.max(v, 1e-9)) : v), ux = (v) => ((sh.log || sh.xlog) ? Math.pow(10, v) : v);
   const ly = (v) => (sh.log || sh.ylog ? Math.log10(Math.max(v, 1e-9)) : sh.ylog_data ? Math.pow(10, v) : v);
   const uy = (v) => (sh.log || sh.ylog ? Math.pow(10, v) : sh.ylog_data ? Math.log10(Math.max(v, 1e-9)) : v);
   return {
@@ -102,7 +102,7 @@ function sheetPlot(host, { series, sheet, w = 440, xlabel }) {
   const ix = (px) => M.datx(px / k + x0), iy = (py) => M.daty(py / k + y0);
   const layer = el("g", {}, svg);
   el("rect", { x: 0.5, y: 0.5, width: w - 1, height: h - 1, class: "frame" }, svg);
-  const t = { svg, layer, sx, sy, ix, iy, crop, xlog: !!sheet.log, ylog: !!(sheet.log || sheet.ylog), sheet: true, xr: [0, 1], yr: [0, 1],
+  const t = { svg, layer, sx, sy, ix, iy, crop, xlog: !!(sheet.log || sheet.xlog), ylog: !!(sheet.log || sheet.ylog), sheet: true, xr: [0, 1], yr: [0, 1],
     area: [0, 0, w, h], xlabelShort: shortX(xlabel), hoverSeries: series.filter((s) => s.cls !== "orig" && s.cls !== "halo") };
   for (const s of series) drawSeries(t, s);
   hover(t);
@@ -115,7 +115,7 @@ function scaleOverlay(svg, sheet, M, sx, sy, w, h, x0, y0, k) {
   const [fx0, fy0, fx1, fy1] = sheet.frame || [x0, y0, x0 + w / k, y0 + h / k];
   const X0 = (fx0 - x0) * k, X1 = (fx1 - x0) * k, Y0 = (fy0 - y0) * k, Y1 = (fy1 - y0) * k;
   const xr = [M.datx(fx0), M.datx(fx1)].sort((p, q) => p - q), yr = [M.daty(fy1), M.daty(fy0)].sort((p, q) => p - q);
-  const xl = !!sheet.log, yl = !!(sheet.log || sheet.ylog);
+  const xl = !!(sheet.log || sheet.xlog), yl = !!(sheet.log || sheet.ylog);
   if (![...xr, ...yr].every(isFinite)) return;
   const shown = svg.getBoundingClientRect().width, ds = shown > 20 ? w / shown : 1;   // viewBox units per screen pixel
   const g = el("g", { class: "scaleov", style: `--fs: ${(11.5 * ds).toFixed(2)}px` }, svg);
@@ -148,7 +148,7 @@ export function plot(host, { series, xlog = false, ylog = false, xlabel = "", yl
   if (sheet && settings.crops && sheet.img) return sheetPlot(host, { series, sheet, w, xlabel });
   if (sheet && sheet.frame) {   // no image: the same chart frame, its printed axis ranges and scales (from the calibration)
     const M = sheetMap(sheet), [fx0, fy0, fx1, fy1] = sheet.frame;
-    xlog = !!sheet.log; ylog = !!(sheet.log || sheet.ylog);
+    xlog = !!(sheet.log || sheet.xlog); ylog = !!(sheet.log || sheet.ylog);
     xr = [M.datx(fx0), M.datx(fx1)].sort((a, b) => a - b); yr = [M.daty(fy1), M.daty(fy0)].sort((a, b) => a - b);
     if (!fill) h = Math.round(w * 0.62);
   }
