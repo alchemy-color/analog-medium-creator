@@ -1,7 +1,7 @@
 <h1 align="center">Analog Medium Creator</h1>
 
 <p align="center">
-  <b>575 film, paper and instant media, traced chart by chart from the manufacturers' datasheets.</b><br>
+  <b>573 film, paper and instant media, extracted chart by chart from the manufacturers' datasheets.</b><br>
   Browse, compare, blend and edit them in your browser. Built as data for
   <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a> by Andrea Volpato.
 </p>

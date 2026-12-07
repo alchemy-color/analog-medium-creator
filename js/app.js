@@ -90,6 +90,7 @@ const ORIGIN = {
   borrowed: { label: "Borrowed", long: "borrowed from other films (inferred)" },
   template: { label: "Template", long: "from the profile's template film" },
   profile: { label: "Profile", long: "the built profile's curves (no sheet chart)" },
+  measured: { label: "Measured", long: "the author's own measurement (chart shoots), not a datasheet" },
   mix: { label: "Blend", long: "blended from other films in this browser (not from a datasheet)" },
 };
 const editable = (k, ch) => !!ch?.curves && Object.keys(ch.curves).length > 0;   // every chart (user 2026-12-04); non-sheet charts say so in the editor
@@ -111,7 +112,7 @@ function chartsOf(rec, row) {
   return out;
 }
 function seriesOf(c) {
-  const name = (n) => (c.aliases[n] ? "neutral" : n), inf = c.origin !== "sheet";
+  const name = (n) => (c.aliases[n] ? "neutral" : n), inf = c.origin !== "sheet" && c.origin !== "measured";
   const ed = c.editedCurves || new Set();
   return Object.entries(c.curves).flatMap(([n, p], i) => {
     const st = curveStyle(n, i);

@@ -14,3 +14,8 @@ https://github.com/andreavolpato/spektrafilm (src/spektrafilm/data/profiles), CC
 
 2026-12-04  Only our own datasheet extractions (605 media); bundled spektrafilm and Negs media removed. Profile
   curves kept only for media without a sheet extraction.
+
+2026-12-07  Provenance audit: the two media that were spektrafilm profile variants (Kodachrome 64 and Ektachrome 100
+  "roll off", no sheet read here) removed (573 media). CineStill 50D / 400D / 800T labelled as the author's own
+  measurements. Sources: archive.org, archives.gov, the PIXLS.US thread, the Negs repository and the distributor sites
+  credited per document; SOURCES.md lists the documents behind borrowed curves.
