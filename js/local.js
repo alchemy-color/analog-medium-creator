@@ -1,7 +1,7 @@
 // Local build only (tools/amc_local_server.py, 2026-12-07): writes your flags and chart reviews back to the project,
 // the same files the Mac app writes (analysis/user_flags.json, analysis/reviews/<id>.json), and opens the source PDFs.
 // Off everywhere else: the published site has no server and no IDX.local.
-export const LOCAL = { on: false, flags: {}, reviews: {}, public: null };
+export const LOCAL = { on: false, flags: {}, reviews: {} };
 
 export async function initLocal() {
   try {
@@ -54,15 +54,6 @@ export const pdfURL = (id, doc, page) => `pdf/${encodeURIComponent(id)}/${encode
 export async function saveToProject(review, rebuild, onLog) {
   await post("api/save-review", { review, rebuild });
   return waitJob(onLog);
-}
-
-/** Copy media into the PUBLIC database (scripts/promote_public.py; not pushed); no ids = only compare.
- *  The public database changes only this way (local and public split, user 2026-12-07). */
-export async function promote(ids, onLog) {
-  await post("api/promote", { ids });
-  const ok = await waitJob(onLog);
-  await initLocal();
-  return ok;
 }
 
 async function waitJob(onLog) {
