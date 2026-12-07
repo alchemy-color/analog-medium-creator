@@ -96,20 +96,19 @@ then open http://localhost:8765.
 ## Licence and attribution
 
 - **Data** (`data/`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), see `LICENSE-DATA.md`.
-  Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color: datasheet extraction, curve data and profile build. Contains
-  structure and template data from spektrafilm, Copyright (c) 2026 Andrea Volpato, licensed under CC BY-SA 4.0. Changes
+  Copyright (c) 2026 Paulo Cunha Martins - Alchemy Color: the traces, gap fills and profile builds, built on the
+  profile structure and template data of spektrafilm, Copyright (c) 2026 Andrea Volpato, licensed under CC BY-SA 4.0. The
+  values themselves are the manufacturers' published data. Changes
   to spektrafilm data: `CHANGELOG.txt`; spektrafilm's licence: `SPEKTRAFILM_LICENSE.txt`.
 - **Code** (`js/`, `css/`, `index.html`): GPL-3.0-or-later (`LICENSE`).
 - **Sources**: the datasheets are (c) their makers and are **not included**, not even crops of their charts; each
-  medium cites its documents and links to public copies where known (`SOURCES.md`). Documents found via filmcolors.org:
-  Flueckiger, *Timeline of Historical Film Colors*, CC BY-NC-ND 4.0. Full credits: `CREDITS.md`.
+  medium cites its documents and links to public copies where known (`SOURCES.md`). Some documents were found via the *Timeline of Historical Film Colors* (Flueckiger, filmcolors.org); none of its content is reproduced, only values read from the makers' charts. Full credits: `CREDITS.md`.
 - Citing this work: `CITATION.cff`. Also by Alchemy Color: [Athanor](https://github.com/alchemy-color/athanor),
   spectral upsampling tables for spektrafilm.
 
 ## Disclaimer
 
-For research and reference only. The curves are hand-checked traces of printed charts, not measurements, and can
-contain errors: the datasheets remain the authority. Independent project, not affiliated with or endorsed by any
+For research and reference only. The curves are traces of printed charts (read by script, checked by script and on the sheet; media verified by hand are marked), not measurements, and can contain errors: the datasheets remain the authority. Independent project, not affiliated with or endorsed by any
 manufacturer; brand names are trademarks of their owners. Full text: `DISCLAIMER.md`.
 
 ---

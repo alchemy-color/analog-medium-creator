@@ -4,7 +4,7 @@
 study, comparison and simulation of film, paper and instant media. It is not a manufacturer publication, not a
 substitute for the datasheets, and not advice for production, processing or purchase decisions.
 
-**Accuracy.** The curves are hand-checked traces of charts printed in manufacturers' datasheets, not measurements.
+**Accuracy.** The curves are traces of charts printed in manufacturers' datasheets, not measurements: vector charts read path by path from the PDF, scanned charts traced and snapped to the ink, every curve checked by script for shape and overlaid on its sheet. Media verified by hand against their sheet are marked "verified".
 Tracing, scanning, axis calibration and the sheets' own printing add error; some sheets are old or low-resolution or
 describe discontinued products, and production batches vary. Gap fills (borrowed, template, modelled curves) and
 inferred figures are estimates and are labelled as such. Nothing here is warranted to be accurate, complete or current:

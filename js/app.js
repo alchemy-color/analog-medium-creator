@@ -1204,10 +1204,10 @@ function renderAbout() {
   (<a href="SPEKTRAFILM_LICENSE.txt">licence and preamble</a>, changes in <a href="CHANGELOG.txt">CHANGELOG.txt</a>).</li>
   <li>Code: <a href="LICENSE">GPL-3.0-or-later</a>.</li>
   <li>${IDX.public || IDX.crops === false ? "Datasheets are © their makers and are not included; each medium links to its sources" : "Datasheets and their chart crops are © their makers, shown for reference in this private repository"}; see <a href="SOURCES.md">SOURCES.md</a>.
-  Documents via filmcolors.org: Flueckiger, <i>Timeline of Historical Film Colors</i>, CC BY-NC-ND 4.0.</li></ul>
+  Some documents were found via the <i>Timeline of Historical Film Colors</i> (Flueckiger, filmcolors.org); none of its content is reproduced, only values read from the makers' charts.</li></ul>
   <p>Credits: <a href="CREDITS.md">CREDITS.md</a>.</p>
   ${NOEXPORT ? `<h2>Export: coming soon</h2>${NOEXPORT_HTML}` : ""}
-  <h2>Accuracy</h2><p>The curves are hand-checked traces of printed charts, not measurements. Tracing, scanning, axis
+  <h2>Accuracy</h2><p>The curves are traces of printed charts, not measurements: vector charts read path by path from the PDF, scanned charts traced and snapped to the ink, every curve checked by script for shape and overlaid on its sheet. Media verified by hand against their sheet are marked "verified". Tracing, scanning, axis
   calibration and the sheets' own printing all add error; some sheets are old, low-resolution or describe discontinued
   products, and film batches vary. Gap fills (borrowed, template, modelled) and inferred figures are estimates. Nothing
   here is warranted to be accurate, complete or current: check the original datasheet before relying on any value, and

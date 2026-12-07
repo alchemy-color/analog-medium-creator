@@ -19,9 +19,8 @@ Where a public copy is known, the citation links to it.
 
 The documents were collected from:
 
-- **125px.com** — mirrored by the author (422 cited documents); links point to 125px.com.
-- **filmcolors.org** — Flueckiger, *Timeline of Historical Film Colors*, <https://filmcolors.org>, CC BY-NC-ND 4.0
-  (70 cited documents).
+- **125px.com** (422 cited documents); links point to 125px.com.
+- **filmcolors.org** — Flueckiger, *Timeline of Historical Film Colors*, <https://filmcolors.org> (70 cited documents). None of the site's own content is reproduced, only values read from the makers' charts.
 - **cinematography.net** (41 cited documents).
 - **mips.di.unimi.it** — Photofire archive, Università degli Studi di Milano (37 cited documents).
 - **Ilford Photo / Harman Technology** B&W technical data sheets (6 cited documents).
