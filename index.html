@@ -23,7 +23,7 @@
 <header class="top">
   <div class="lft"><button id="filmsBtn" class="filmsbtn" title="The film list">☰ Films</button><a class="brand" href="#/" title="Back to the browser"><img src="favicon.svg" alt="" width="20" height="20">Analog Medium Creator</a><span class="muted tag">curves traced from manufacturer datasheets</span></div>
   <nav>
-    <label class="muted" id="cropsLbl" hidden title="Datasheet crops behind the curves, or our own axes only"><input type="checkbox" id="crops" checked> Sheet crops</label>
+    <label class="muted" id="cropsLbl" hidden title="Datasheet crops behind the curves, or our own axes only"><input type="checkbox" id="crops" checked> Sheet crops <input type="range" id="cropOp" min="0" max="100" step="5" value="50" title="Opacity of the sheet crops behind the curves"><span id="cropOpV">50 %</span></label>
     <span class="seg big" id="views"><button data-v="#/" title="Browse one medium at a time">Browse</button><button data-v="#/compare" id="compareLink" title="Side by side, overlaid or blended: the media ticked in the list">Compare</button><button data-v="#/blend" title="Mix up to six films of the same kind into a new medium">Blend</button><button data-v="#/edit" title="Edit one medium's traced curves (Bézier editor); edits stay in this browser">Edit</button><button data-v="#/about" title="What this is, accuracy, licences, credits">About</button></span>
   </nav>
   <div class="rgt"><button class="tourbtn hq phq" title="Guide to this tab">?</button></div>

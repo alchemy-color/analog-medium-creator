@@ -949,3 +949,9 @@ input.noexp { opacity: .45; }
 .lctl > button.on.ok { background: var(--ok); color: #000; border-color: transparent; }
 .lctl > button.on.hid { background: var(--muted); color: #000; border-color: transparent; }
 a.lpdf { white-space: nowrap; }
+
+/* sheet crop opacity slider (2026-12-07) */
+#cropsLbl { display: inline-flex; align-items: center; gap: 6px; }
+#cropsLbl[hidden] { display: none; }
+#cropOp { width: 80px; accent-color: var(--accent); }
+#cropOpV { min-width: 3.2em; font-variant-numeric: tabular-nums; }

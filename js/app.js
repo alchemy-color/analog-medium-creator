@@ -1219,7 +1219,7 @@ function renderAbout() {
   <p>The web version of <b>Analog Medium Creator</b>: ${ROWS.length} film, paper and instant media traced from manufacturer
   datasheets for the <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a> simulation. Dataset ${esc(IDX.generated)}.</p>
   <p>${IDX.public || IDX.crops === false ? "Each chart is drawn on our own axes over the sheet's printed ranges; the source documents are linked, not included."
-    : "Each chart shows the datasheet's chart (crop, 75 %) with our extracted curves on top."}
+    : "Each chart shows the datasheet's chart (crop, 50 % by default: slider beside Sheet crops) with our extracted curves on top."}
   Solid curves are read off the film's own datasheet; <b>dashed</b> ones are not (borrowed from similar films, the profile's template,
   modelled, or the built profile) — every chart says which. Inferred figures are estimates, never measurements. The interlayer value is
   a render setting of the model (interlayer rule against Portra 400), not datasheet data.</p>
@@ -1444,6 +1444,9 @@ async function init() {
   const hasCrops = !IDX.public && IDX.crops !== false;   // no datasheet crops in either build since 2026-12-04 (user)
   settings.crops = hasCrops && LS.get("crops", true); $("#crops").checked = settings.crops;
   $("#cropsLbl").hidden = !hasCrops;
+  const cropOp = (v) => { document.documentElement.style.setProperty("--crop-op", v / 100); $("#cropOp").value = v; $("#cropOpV").textContent = v + " %"; };
+  cropOp(LS.get("cropOp", 50));   // opacity of the sheet crops (user 2026-12-07: slider, 50 % by default)
+  $("#cropOp").addEventListener("input", (e) => { cropOp(+e.target.value); LS.set("cropOp", +e.target.value); });
   $("#views").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) location.hash = b.dataset.v === "#/" && location.hash.startsWith("#/edit/") ? `#/m/${encodeURIComponent(currentId())}` : b.dataset.v === "#/" ? `#/m/${encodeURIComponent(LS.get("last", shown[0]?.id || ""))}` : b.dataset.v; });
   document.addEventListener("keydown", onKey);
   document.addEventListener("keydown", (e) => {   // Blend: ⌘Z undo, ⇧⌘Z / ⌘Y redo

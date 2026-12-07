@@ -82,14 +82,14 @@ export function sheetMap(sh) {
   };
 }
 
-/** The sheet's crop at 75 % with the curves drawn in its own coordinates (no axes of ours: the sheet has them). */
+/** The sheet's crop (opacity: the --crop-op slider, 50 % by default) with the curves drawn in its own coordinates (no axes of ours: the sheet has them). */
 function sheetPlot(host, { series, sheet, w = 440, xlabel }) {
   const [x0, y0, x1, y1] = sheet.crop, cw = x1 - x0, ch = y1 - y0, k = w / cw, h = ch * k;
   const svg = el("svg", { viewBox: `0 0 ${w} ${h.toFixed(1)}`, class: "plot sheet" }, host);
   el("rect", { x: 0, y: 0, width: w, height: h, fill: "#fff" }, svg);
   const a = sheet.align || [0, 0, 1, 1];
   if (sheet.img) el("image", { href: sheet.img.startsWith("data:") ? sheet.img : "data/" + sheet.img, x: a[0] * k, y: a[1] * k,
-    width: cw * a[2] * k, height: ch * a[3] * k, opacity: 0.75, preserveAspectRatio: "none" }, svg);
+    width: cw * a[2] * k, height: ch * a[3] * k, style: "opacity: var(--crop-op, .5)", preserveAspectRatio: "none" }, svg);
   const M = sheetMap(sheet);
   const sx = (v) => (M.ptx(v) - x0) * k, sy = (v) => (M.pty(v) - y0) * k;
   const ix = (px) => M.datx(px / k + x0), iy = (py) => M.daty(py / k + y0);
