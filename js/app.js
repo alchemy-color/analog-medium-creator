@@ -247,7 +247,7 @@ async function renderDetail(id) {
   const list = rec ? chartsOf(rec, row) : [];
   const inCmp = compare.includes(id);
   const meta = [row.brand, row.group, row.iso && "ISO " + row.iso, row.year].filter(Boolean).join(" · ");
-  main.innerHTML = `<div class="dview"><div class="dhead"><div class="hl">
+  main.innerHTML = `<div class="dview"><div class="dhead"><div class="hl">${row.photo ? `<a class="roll" href="data/${esc(row.photo)}" target="_blank" title="Photo of the film (local build only; product photo, © its owner)"><img src="data/${esc(row.photo)}" alt=""></a>` : ""}
       <div class="row"><h1 title="${esc(row.name)}">${esc(row.name)}</h1>
         <span class="acts"><button id="cmpBtn" class="tint-blue ${inCmp ? "on" : ""}" title="Add to / remove from the compare set">${inCmp ? "✓ In compare" : "+ Compare"}</button>
         <span class="menu"><button id="expBtn" class="tint-green" title="Download this medium's curves (JSON / CSV)">Export ▾</button><div id="expMenu" hidden>
