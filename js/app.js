@@ -3,7 +3,7 @@ import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, e
 import { plot, legend, curveStyle, KIND, ORDER, extent, settings, pathD, selections, intervalStats } from "./plot.js";
 import { renderEditor } from "./editor.js";
 import { commonAxes } from "./scale.js";
-import { LOCAL, initLocal, setFlag, applyFlags, pdfURL, saveToProject } from "./local.js";
+import { LOCAL, initLocal, setFlag, applyFlags, pdfURL, saveToProject, promote } from "./local.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -191,11 +191,29 @@ function localCtl(row) {
   return `<span class="lctl" title="Saved in the project (analysis/user_flags.json); the tools read it">
     <span class="stars" title="Your rating of this extraction (click the same star again to clear)">${[1, 2, 3, 4, 5].map((n) => `<button data-rate="${n}" class="${n <= r ? "on" : ""}">${n <= r ? "★" : "☆"}</button>`).join("")}</span>
     <button data-lflag="verified" class="${row.verified ? "on ok" : ""}" title="${row.verified ? "Verified on " + esc(row.verified) + ": locked, batch tools skip it. Click to unlock" : "Verified: lock this extraction (batch tools skip it)"}">${row.verified ? "Verified ✓" : "Verify"}</button>
-    <button data-lflag="hidden" class="${row.hidden ? "on hid" : ""}" title="${row.hidden ? "Hidden in the app. Click to show it again" : "Hide this medium in the app (not relevant)"}">${row.hidden ? "Hidden" : "Hide"}</button></span>`;
+    <button data-lflag="hidden" class="${row.hidden ? "on hid" : ""}" title="${row.hidden ? "Hidden in the app. Click to show it again" : "Hide this medium in the app (not relevant)"}">${row.hidden ? "Hidden" : "Hide"}</button>${pubCtl(row)}</span>`;
+}
+// Local and public databases are split (user 2026-12-07): the public site gets a medium only when you promote it
+function pubCtl(row) {
+  if (row.hidden) return "";
+  const st = LOCAL.public ? LOCAL.public[row.id] || "same" : null;
+  const [lbl, cls, tip] = {
+    new: ["Not public · Promote", "pnew", "Not on the public site. Click to copy it into the public database (you push it yourself)"],
+    changed: ["Public outdated · Promote", "pold", "The public site has an older version. Click to copy this one into the public database (you push it yourself)"],
+    same: ["Public ✓", "pok", "The public database has this version. Click to compare again"],
+  }[st] || ["Public ?", "", "Compare this database with the public one (takes about a minute)"];
+  return `<button data-pub="${st === "new" || st === "changed" ? "promote" : "check"}" class="${cls}" title="${tip}">${lbl}</button>`;
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest?.(".lctl button"); if (!b || !LOCAL.on) return;
   const id = location.hash.match(/^#\/m\/([^/?]+)/)?.[1]; const row = id && BY[decodeURIComponent(id)]; if (!row) return;
+  if (b.dataset.pub) {
+    if (b.dataset.pub === "promote" && !confirm(`Copy ${row.name} into the public database?\nNothing is pushed: you publish the public repo yourself.`)) return;
+    b.disabled = true; b.textContent = b.dataset.pub === "promote" ? "Promoting…" : "Comparing…";
+    try { const ok = await promote(b.dataset.pub === "promote" ? [row.id] : [], (log) => (b.title = log)); if (!ok) alert("Not done:\n" + b.title.slice(-800)); }
+    catch (err) { alert("Not done: " + err.message); }
+    route(); return;
+  }
   let key, val;
   if (b.dataset.rate) { key = "rating"; val = +b.dataset.rate === row.rating ? null : b.dataset.rate; }
   else if (b.dataset.lflag === "verified") { key = "verified"; val = row.verified ? null : new Date().toISOString().slice(0, 10); }

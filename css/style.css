@@ -977,3 +977,6 @@ svg.tool-scale .bz, svg.tool-image .bz { pointer-events: none; }
 .eview svg.plot path.c.dim { stroke-width: 2.4; }
 .eview svg.plot path.c.orig { stroke-width: 1.6; }
 .eview .bz rect.anchor { stroke-width: 2.2; }
+.lctl > button.pnew { color: #ff9f0a; border-color: #ff9f0a; }
+.lctl > button.pold { color: #ffd60a; border-color: #ffd60a; }
+.lctl > button.pok { color: var(--ok); border-color: transparent; }
