@@ -260,13 +260,31 @@ function selectable(t, { key, onChange = () => {} }) {
     g.setAttribute("visibility", S ? "visible" : "hidden"); if (!S) return;
     const a = Math.max(ax0, Math.min(ax1, t.sx(S.x0))), b = Math.max(ax0, Math.min(ax1, t.sx(S.x1)));
     shade.setAttribute("x", a); shade.setAttribute("width", Math.max(0, b - a));
-    for (const [H, x, lab, anchor, dx] of [[I, a, "IN " + fmt(S.x0), "start", 3], [O, b, "OUT " + fmt(S.x1), "end", -3]]) {
+    for (const [H, x, lab] of [[I, a, "IN " + fmt(S.x0)], [O, b, "OUT " + fmt(S.x1)]]) {
       H.h.querySelector("line").setAttribute("x1", x); H.h.querySelector("line").setAttribute("x2", x);
-      H.h.querySelector("rect").setAttribute("x", x - 5);
-      H.tx.setAttribute("x", x + dx); H.tx.setAttribute("text-anchor", anchor); H.tx.textContent = lab;
+      H.h.querySelector("rect").setAttribute("x", x - 5); H.tx.textContent = lab;
+    }
+    // Labels never overlap: inside the band when both fit, else each outside its handle
+    // (inside where the frame stops it), else OUT goes up one row (and Δ above it).
+    const w = (tx) => { try { return tx.getComputedTextLength(); } catch { return tx.textContent.length * 6.5; } };
+    const wI = w(I.tx), wO = w(O.tx), gap = 6, row = 12;
+    const place = (x, wd, out, side) => { // side -1 = IN (left handle), +1 = OUT
+      const dx = out ? side * 3 : -side * 3, left = (out ? side > 0 : side < 0);
+      return { x: x + dx, anchor: left ? "start" : "end", l: left ? x + dx : x + dx - wd, r: left ? x + dx + wd : x + dx };
+    };
+    let pI, pO;
+    if (wI + wO + 3 * gap <= b - a) { pI = place(a, wI, false, -1); pO = place(b, wO, false, 1); }
+    else {
+      pI = place(a, wI, a - 3 - wI >= ax0, -1); pO = place(b, wO, b + 3 + wO <= ax1, 1);
+    }
+    const stack = pI.r + gap > pO.l && pO.r + gap > pI.l;
+    for (const [H, p, y] of [[I, pI, ay1 - 4], [O, pO, stack ? ay1 - 4 - row : ay1 - 4]]) {
+      H.tx.setAttribute("x", p.x); H.tx.setAttribute("text-anchor", p.anchor); H.tx.setAttribute("y", y);
     }
     const d = t.xlog ? `×${(S.x1 / S.x0).toFixed(2)}` : `Δ ${fmt(S.x1 - S.x0)}`;
-    dur.setAttribute("x", (a + b) / 2); dur.setAttribute("text-anchor", "middle"); dur.textContent = b - a > 60 ? d : "";
+    dur.setAttribute("x", (a + b) / 2); dur.setAttribute("text-anchor", "middle");
+    dur.setAttribute("y", ay1 - 4 - row * (stack ? 2 : 1)); dur.textContent = d;
+    if (w(dur) + gap > b - a) dur.textContent = "";
   };
   const pt = svg.createSVGPoint();
   const px = (ev) => { pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
