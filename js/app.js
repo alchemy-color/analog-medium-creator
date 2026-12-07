@@ -146,8 +146,11 @@ const SHORT = { characteristic: "Characteristic", spectral_sensitivity: "Sensiti
 const cardT = (t, k, c) => { const kk = k === "other" ? c?.kind : k; return `<span class="t" title="${esc(t)}">${esc(SHORT[kk] || t)}</span>`; };
 const slotTitle = (k, c) => (k === "other" ? (c ? KIND[c.kind]?.title || c.kind : "Other chart") : KIND[k]?.title || k);
 // Provenance panel: every medium lists the same rows (six chart slots, four key figures, interlayer).
-const FIGS = [["grain_rms", "RMS granularity", (r) => r.grain_rms], ["grain_pgi", "Print Grain Index", () => null],
-  ["resolution_lpmm", "Resolving power (lines/mm)", () => null], ["mtf50_lpmm", "MTF 50 % (cycles/mm)", (r) => r.mtf50]];
+// 4th item: where a figure comes from: "sheet" = printed on the datasheet, "chart" = computed from our trace of a sheet chart
+// (2026-12-07: MTF 50 % is never printed; RMS granularity sometimes read off the granularity curves)
+const FIGS = [["grain_rms", "RMS granularity", (r) => r.grain_rms, (r) => r.grain_src], ["grain_pgi", "Print Grain Index", () => null, () => null],
+  ["resolution_lpmm", "Resolving power (lines/mm)", () => null, () => null], ["mtf50_lpmm", "MTF 50 % (cycles/mm)", (r) => r.mtf50, (r) => r.mtf50_src || "chart"]];
+const FIG_CHART = { grain_rms: "granularity curves", mtf50_lpmm: "MTF curve" };
 function provHTML(rec, row, list) {
   const line = (dot, name, right, sub, title = "") => `<div class="pr${dot === "none" ? " none" : ""}" title="${esc(title)}"><span class="dot o-${dot}"></span><span class="what">${esc(name)}</span>${right}${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
   const charts = SLOTS.map((k) => {
@@ -158,9 +161,12 @@ function provHTML(rec, row, list) {
       : (ch.from || []).length ? "from " + names(ch.from) : ORIGIN[c.origin]?.long || "";
     return line(c.origin, slotTitle(k, c), pill(c.origin), sub, [ch.method, ch.anchor && "anchor: " + ch.anchor].filter(Boolean).join("\n"));
   }).join("");
-  const figs = FIGS.map(([key, label, measured]) => {
+  const figs = FIGS.map(([key, label, measured, src]) => {
     const m = measured(row), f = rec.inferred?.[key];
-    if (m !== null && m !== undefined && m !== "") return line("sheet", label, `<b>${esc(m)}</b><span class="pill o-sheet">Datasheet</span>`, "");
+    if (m !== null && m !== undefined && m !== "") return src(row) === "chart"
+      ? line("computed", label, `<b>${esc(m)}</b><span class="pill o-computed">Computed</span>`, `from our trace of the sheet's ${FIG_CHART[key]}`,
+             "Not printed on the datasheet: computed from this project's trace of the sheet's chart")
+      : line("sheet", label, `<b>${esc(m)}</b><span class="pill o-sheet">Datasheet</span>`, "printed on the sheet");
     if (f) return line("borrowed", label, `<b>${esc(f.value)}</b><span class="pill o-borrowed">Inferred</span>`, "from " + names(f.from), f.method || "");
     return line("none", label, `<span class="pill o-none">none</span>`, "");
   }).join("");
@@ -234,7 +240,7 @@ async function renderDetail(id) {
   if (currentId() !== id) return;
   const ch = row.character || {}, dash = "–";
   const kv = [["Brand", row.brand], ["Category", row.category], ["Type", row.type], ["ISO", row.iso], ["Year", row.year], ["Process", row.process],
-    ["Contrast", ch.contrast], ["Saturation", ch.saturation], ["Grain RMS", row.grain_rms], ["MTF50 (lp/mm)", row.mtf50],
+    ["Contrast", ch.contrast], ["Saturation", ch.saturation], ["Grain RMS", row.grain_rms], ["MTF50 (lp/mm, computed)", row.mtf50],
     ["Interlayer", rec?.interlayer ? rec.interlayer.value + (rec.interlayer.user ? " (user)" : " (model)") : null],
     ["Template", rec?.template_name || rec?.template, BY[rec?.template] ? `<a href="#/m/${encodeURIComponent(rec.template)}">${esc(rec.template_name || BY[rec.template].name)}</a>` : null],
     ["Added", row.added?.replace("T", " ")], ["Verified", row.verified], ["Id", row.id]];
@@ -543,7 +549,7 @@ function cmpPropsHTML(rows, recs, lists) {
     ["Range (stops)", (r, i) => FG[i].range, "Exposure range between D-min + 0.1 and D-max − 0.1, in stops"],
     ["Sens. peaks B/G/R", (r, i) => FG[i].sens, "Wavelength (nm) of each layer's highest sensitivity"],
     ["Dye peaks Y/M/C", (r, i) => FG[i].dyes, "Wavelength (nm) of each dye's highest density"],
-    ["MTF50 (lp/mm)", (r) => r.mtf50, "Frequency where the MTF falls to 50 %"], ["Grain RMS", (r) => r.grain_rms, "RMS granularity from the sheet"]];
+    ["MTF50 (lp/mm)", (r) => r.mtf50, "Frequency where the MTF falls to 50 % (computed from our trace of the sheet's MTF curve)"], ["Grain RMS", (r) => r.grain_rms, "RMS granularity: printed on the sheet, or computed from our trace of its granularity curves"]];
   return `<table class="ctab"><tr><th></th>${rows.map((r, i) => `<th title="${esc(r.name)}">${LETTER[i]}</th>`).join("")}</tr>${F.map(([l, f, h]) => `<tr><td${h ? ` title="${esc(h)}"` : ""}>${l}</td>${rows.map((r, i) => {
     const v = f(r, i); return v === undefined || v === null || v === "" ? "<td>–</td>" : `<td title="${esc(v)}">${esc(v)}</td>`; }).join("")}</tr>`).join("")}</table>
     <p class="note muted">Measured on the traced curves.</p>`;
@@ -1186,7 +1192,9 @@ function renderAbout() {
   read off the page path by path (vector PDFs) or traced on the scan (raster), then checked on the sheet. Nothing was measured,
   nothing was tuned to taste, and nothing new about the films is claimed: the published datasheets are the authority, and
   where a trace and its sheet disagree, the sheet is right. Where a sheet prints no chart of a kind, the gap is filled from
-  similar films or from the profile's template and marked as such (dashed curves, Borrowed / Template / Modelled tags).</p>
+  similar films or from the profile's template and marked as such (dashed curves, Borrowed / Template / Modelled tags).
+  CineStill 50D, 400D and 800T come from the author's own chart shoots instead of a datasheet (Measured tag). Key figures say
+  whether the sheet prints them (Datasheet) or they were computed from our trace of a sheet chart (Computed).</p>
   <p>The web version of <b>Analog Medium Creator</b>: ${ROWS.length} film, paper and instant media traced from manufacturer
   datasheets for the <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a> simulation. Dataset ${esc(IDX.generated)}.</p>
   <p>${IDX.public || IDX.crops === false ? "Each chart is drawn on our own axes over the sheet's printed ranges; the source documents are linked, not included."

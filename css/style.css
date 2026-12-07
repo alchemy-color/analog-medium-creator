@@ -98,9 +98,9 @@ h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: upp
 .prov .what { flex: 0 0 118px; color: var(--muted); }
 .prov .muted { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: 0 0 7px; transform: translateY(-1px); }
-.o-sheet { background: var(--ok); } .o-borrowed, .o-template { background: var(--bor); } .o-modelled { background: var(--mod); } .o-profile { background: var(--muted); } .o-measured { background: var(--ok); }
+.o-sheet { background: var(--ok); } .o-borrowed, .o-template { background: var(--bor); } .o-modelled { background: var(--mod); } .o-profile { background: var(--muted); } .o-measured { background: #3fb6d3; } .o-computed { background: var(--ok); opacity: .6; }
 .pill { font-size: 11px; padding: 0 6px; border-radius: 8px; color: #fff; white-space: nowrap; font-weight: 500; }
-.pill.o-sheet { background: var(--ok); } .pill.o-borrowed, .pill.o-template { background: var(--bor); } .pill.o-modelled { background: var(--mod); } .pill.o-profile { background: var(--muted); } .pill.o-measured { background: var(--ok); }
+.pill.o-sheet { background: var(--ok); } .pill.o-borrowed, .pill.o-template { background: var(--bor); } .pill.o-modelled { background: var(--mod); } .pill.o-profile { background: var(--muted); } .pill.o-measured { background: #3fb6d3; } .pill.o-computed { background: var(--ok); opacity: .75; }
 
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 14px; max-width: 1900px; align-items: start; }
 .insp { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; }
