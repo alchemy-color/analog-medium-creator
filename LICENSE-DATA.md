@@ -16,6 +16,8 @@ profile data are described in `CHANGELOG.txt`, as the preamble asks. Every redis
 these notices, credit both Andrea Volpato and Paulo Cunha Martins - Alchemy Color, link
 <https://github.com/andreavolpato/spektrafilm>, stay CC BY-SA 4.0 and note its own changes.
 
+The datasheets publish measured characteristics of each film. This project records those characteristics as values, from its own traces, on its own axes. None of the sheets' text, layout or graphics is reproduced, and the traces are no substitute for the sheets: check the original before relying on a value.
+
 Not licensed here: manufacturer datasheets are (c) their makers. They are cited by name (see `SOURCES.md`); the
 documents themselves and crops of their charts are not included, and they are
 not covered by CC BY-SA. Some documents were found via the Timeline of Historical Film Colors (Flueckiger, filmcolors.org); none of its content is reproduced, only values read from the makers' charts. Brand and product names are trademarks of their owners; no affiliation is implied.

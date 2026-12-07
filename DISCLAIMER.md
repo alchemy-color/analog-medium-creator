@@ -16,8 +16,8 @@ Alaris, Fujifilm, Agfa, Ilford / Harman Technology, Konica Minolta, Polaroid, Fo
 CineStill or any other manufacturer, nor by the websites the documents were found on. Brand and product names are
 trademarks of their owners, used only to identify the products described.
 
-**Copyright.** The datasheets are © their makers and are not reproduced: no documents, page images or chart crops are
-included, only citations and links to public copies. The curves are our own traces drawn on our own axes. Rights
+**Copyright.** The datasheets are © their makers. They publish measured characteristics of each film. This project records those characteristics as values, from its own traces, on its own axes. None of the sheets' text, layout or graphics is reproduced (no documents, page images or chart crops: only
+citations and links to public copies), and the traces are no substitute for the sheets: check the original before relying on a value. Rights
 holders who object to any material may get in touch through <https://alchemycolor.com>; requests are reviewed promptly.
 
 **Privacy.** No accounts, analytics or cookies of our own. Settings and edits stay in the browser's local storage. No

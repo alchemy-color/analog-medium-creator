@@ -1220,8 +1220,7 @@ function renderAbout() {
   Kodak Alaris, Fujifilm, Agfa, Ilford / Harman, Konica Minolta, Polaroid, Foma, Adox, Rollei, ORWO, Lomography, CineStill
   or any other maker, nor by the sites the documents were found on. Brand and product names are trademarks of their owners
   and are used only to identify the products described.</p>
-  <h2>Copyright</h2><p>The datasheets are not reproduced: no documents, page images or chart crops are included, only
-  citations and links to public copies. The curves are our own traces drawn on our own axes; the makers' descriptions shown
+  <h2>Copyright</h2><p>The datasheets are © their makers. They publish measured characteristics of each film. This project records those characteristics as values, from its own traces, on its own axes. None of the sheets' text, layout or graphics is reproduced (no documents, page images or chart crops: only citations and links to public copies), and the traces are no substitute for the sheets: check the original before relying on a value. The makers' descriptions shown
   in quotation marks are short attributed quotations. If you hold rights in any material here and object to its use, please
   get in touch through <a href="https://alchemycolor.com" target="_blank" rel="noopener">alchemycolor.com</a> and it will be
   reviewed promptly.</p>

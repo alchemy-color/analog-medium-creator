@@ -108,7 +108,7 @@ then open http://localhost:8765.
 
 ## Disclaimer
 
-For research and reference only. The curves are traces of printed charts (read by script, checked by script and on the sheet; media verified by hand are marked), not measurements, and can contain errors: the datasheets remain the authority. Independent project, not affiliated with or endorsed by any
+For research and reference only. The curves are traces of printed charts (read by script, checked by script and on the sheet; media verified by hand are marked), not measurements, and can contain errors: the datasheets remain the authority. The datasheets publish measured characteristics of each film. This project records those characteristics as values, from its own traces, on its own axes. None of the sheets' text, layout or graphics is reproduced, and the traces are no substitute for the sheets: check the original before relying on a value. Independent project, not affiliated with or endorsed by any
 manufacturer; brand names are trademarks of their owners. Full text: `DISCLAIMER.md`.
 
 ---
