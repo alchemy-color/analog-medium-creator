@@ -513,7 +513,11 @@ const axesSwitch = () => sw("vAxes", VIEW.axes === "common", "Common axes", "Dat
 const statsSwitch = () => sw("vStats", VIEW.stats, "Interval stats", "Interval stats off", "Show the in / out interval statistics under each chart");
 function bindViewSwitches(redraw) {
   document.querySelectorAll(".sw input").forEach((i) => i.addEventListener("change", () => { i.nextElementSibling.nextElementSibling.textContent = i.checked ? i.dataset.on : i.dataset.off; }));
-  $("#vAxes")?.addEventListener("change", (e) => { VIEW.axes = e.target.checked ? "common" : "sheet"; LS.set("axes2", VIEW.axes); redraw(); });
+  $("#vAxes")?.addEventListener("change", (e) => {
+    VIEW.axes = e.target.checked ? "common" : "sheet"; LS.set("axes2", VIEW.axes);
+    if (VIEW.axes === "common" && settings.crops) { settings.crops = false; LS.set("crops", false); $("#crops").checked = false; }   // crops need the sheet's axes
+    redraw();
+  });
   $("#vStats")?.addEventListener("change", (e) => { VIEW.stats = e.target.checked; LS.set("stats2", VIEW.stats); redraw(); });
 }
 
@@ -1457,6 +1461,7 @@ async function init() {
   });
   document.addEventListener("mouseover", onHelpOver);
   VIEW.axes = LS.get("axes2", "common"); VIEW.stats = LS.get("stats2", false);
+  if (settings.crops) VIEW.axes = "sheet";   // Sheet crops on = the sheet's axes (the two switches never contradict, user 2026-12-07)
   new ResizeObserver(() => { clearTimeout(fitT); fitT = setTimeout(() => { if (/^#\/(m\/[^/]+|edit\/.*|(compare|blend)(\?.*)?)$/.test(location.hash)) fitCharts(); }, 120); }).observe($("#main"));
   // resizable list: drag the sidebar's edge (width kept)
   const L = document.querySelector(".layout"), setW = (w) => L.style.setProperty("--side-w", Math.max(200, Math.min(560, w)) + "px");
@@ -1482,7 +1487,11 @@ async function init() {
   $("#scrim").addEventListener("click", () => drawer(false));
   $("#list").addEventListener("click", (e) => { if (phone() && e.target.closest("li") && !e.target.matches("input")) drawer(false); });
   addEventListener("hashchange", () => phone() && drawer(false));
-  $("#crops").addEventListener("change", (e) => { settings.crops = e.target.checked; LS.set("crops", settings.crops); route(); });
+  $("#crops").addEventListener("change", (e) => {
+    settings.crops = e.target.checked; LS.set("crops", settings.crops);
+    if (settings.crops) { VIEW.axes = "sheet"; LS.set("axes2", "sheet"); }
+    route();
+  });
   $("#sort").addEventListener("change", (e) => { sortKey = e.target.value; LS.set("sort", sortKey); renderList(); });
   $("#dir").addEventListener("click", () => { dir = -dir; LS.set("dir", dir); refresh(); });
   $("#selClear").addEventListener("click", () => { compare = []; LS.set("compare", compare); renderList(); if (location.hash.startsWith("#/compare")) renderCompare(); else route(); });
