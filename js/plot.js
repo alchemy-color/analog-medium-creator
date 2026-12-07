@@ -86,12 +86,15 @@ export function sheetMap(sh) {
 function sheetPlot(host, { series, sheet, w = 440, xlabel }) {
   const [x0, y0, x1, y1] = sheet.crop, cw = x1 - x0, ch = y1 - y0, k = w / cw, h = ch * k;
   const svg = el("svg", { viewBox: `0 0 ${w} ${h.toFixed(1)}`, class: "plot sheet" }, host);
-  el("rect", { x: 0, y: 0, width: w, height: h, fill: "#fff" }, svg);
+  // the crop as a whole (its page white included) fades into the chart's background: --crop-op slider (user 2026-12-07)
+  const cg = el("g", { class: "crop", style: "opacity: var(--crop-op, .5)" }, svg);
+  el("rect", { x: 0, y: 0, width: w, height: h, fill: "#fff" }, cg);
   const a = sheet.align || [0, 0, 1, 1];
   if (sheet.img) el("image", { href: sheet.img.startsWith("data:") ? sheet.img : "data/" + sheet.img, x: a[0] * k, y: a[1] * k,
-    width: cw * a[2] * k, height: ch * a[3] * k, style: "opacity: var(--crop-op, .5)", preserveAspectRatio: "none" }, svg);
+    width: cw * a[2] * k, height: ch * a[3] * k, preserveAspectRatio: "none" }, cg);
   const M = sheetMap(sheet);
   const sx = (v) => (M.ptx(v) - x0) * k, sy = (v) => (M.pty(v) - y0) * k;
+  scaleOverlay(svg, sheet, M, sx, sy, w, h, x0, y0, k);
   const ix = (px) => M.datx(px / k + x0), iy = (py) => M.daty(py / k + y0);
   const layer = el("g", {}, svg);
   el("rect", { x: 0.5, y: 0.5, width: w - 1, height: h - 1, class: "frame" }, svg);
@@ -100,6 +103,27 @@ function sheetPlot(host, { series, sheet, w = 440, xlabel }) {
   for (const s of series) drawSeries(t, s);
   hover(t);
   return t;
+}
+
+/** Our calibration drawn over the crop (user 2026-12-07): gridlines and values where OUR scale puts them, so a
+ *  mis-fit shows at once (they must sit on the sheet's own gridlines and labels). Inside the sheet's frame when known. */
+function scaleOverlay(svg, sheet, M, sx, sy, w, h, x0, y0, k) {
+  const [fx0, fy0, fx1, fy1] = sheet.frame || [x0, y0, x0 + w / k, y0 + h / k];
+  const X0 = (fx0 - x0) * k, X1 = (fx1 - x0) * k, Y0 = (fy0 - y0) * k, Y1 = (fy1 - y0) * k;
+  const xr = [M.datx(fx0), M.datx(fx1)].sort((p, q) => p - q), yr = [M.daty(fy1), M.daty(fy0)].sort((p, q) => p - q);
+  const xl = !!sheet.log, yl = !!(sheet.log || sheet.ylog);
+  if (![...xr, ...yr].every(isFinite)) return;
+  const g = el("g", { class: "scaleov" }, svg);
+  for (const v of xl ? logTicks(...xr) : linTicks(...xr, 8)) {
+    const X = sx(v); if (!(X >= X0 - 0.5 && X <= X1 + 0.5)) continue;
+    el("line", { x1: X, x2: X, y1: Y0, y2: Y1 }, g);
+    el("text", { x: X + 2, y: Y1 - 3 }, g).textContent = fmt(v);
+  }
+  for (const v of yl ? logTicks(...yr) : linTicks(...yr, 6)) {
+    const Y = sy(v); if (!(Y >= Y0 - 0.5 && Y <= Y1 + 0.5)) continue;
+    el("line", { x1: X0, x2: X1, y1: Y, y2: Y }, g);
+    el("text", { x: X0 + 3, y: Y - 2 }, g).textContent = fmt(v);
+  }
 }
 
 /** crops: draw the sheet's crop behind the curves; off = our own axes over the sheet's printed ranges (public build). */

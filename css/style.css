@@ -956,3 +956,6 @@ a.lpdf { white-space: nowrap; }
 #cropOp { width: 80px; accent-color: var(--accent); }
 #cropOpV { min-width: 3.2em; font-variant-numeric: tabular-nums; }
 pre.joblog { max-height: 180px; overflow: auto; font-size: 11px; background: var(--bg, #111); padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; margin-top: 8px; }
+/* our calibration over the sheet crop: must sit on the sheet's own gridlines (2026-12-07) */
+.scaleov line { stroke: #00b7ff; stroke-width: 1.1; stroke-dasharray: 5 3; opacity: .95; vector-effect: non-scaling-stroke; }
+.scaleov text { fill: #00b7ff; font-size: 10px; font-weight: 600; paint-order: stroke; stroke: #000; stroke-width: 2.5px; }
