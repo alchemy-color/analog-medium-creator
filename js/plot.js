@@ -125,10 +125,12 @@ function scaleOverlay(svg, sheet, M, sx, sy, w, h, x0, y0, k) {
     el("line", { x1: X, x2: X, y1: Y0, y2: Y1 }, g);
     labs.push([fmt(v), X + 2 * ds, Y1 - 3 * ds, "start"]);
   }
-  for (const v of yl ? logTicks(...yr) : linTicks(...yr, 6)) {
+  // a right-hand axis (granularity sigma D beside the density): its own printed values, labelled on the right
+  const right = sheet.yside === "right";
+  for (const v of sheet.yticks || (yl ? logTicks(...yr) : linTicks(...yr, 6))) {
     const Y = sy(v); if (!(Y >= Y0 - 0.5 && Y <= Y1 + 0.5)) continue;
     el("line", { x1: X0, x2: X1, y1: Y, y2: Y }, g);
-    labs.push([fmt(v), X0 + 3 * ds, Y - 3 * ds, "start"]);
+    labs.push(right ? [fmt(v), X1 - 3 * ds, Y - 3 * ds, "end"] : [fmt(v), X0 + 3 * ds, Y - 3 * ds, "start"]);
   }
   const kept = [], gap = 3 * ds;   // a box behind each value; a value that would touch another is left out (never overlap)
   for (const [t, x, y, a] of labs) {
