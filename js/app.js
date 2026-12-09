@@ -9,8 +9,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem("amc-web:" + k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem("amc-web:" + k, JSON.stringify(v)) };
 
-const GROUPS = ["Negative", "Slide", "B&W", "Paper", "Instant", "Cine", "Print", "Specialized", "My blends", "Other"];
+const GROUPS = ["Negative", "Positive", "Slide", "B&W", "Paper", "Instant", "Cine", "Print", "Specialized", "My blends", "Other"];
 let IDX, ROWS, BY = {};
+// "Positive" cuts across the groups (user 2026-12-10): every positive medium except papers (slides, print films, instant, B&W reversal…)
+const inGroup = (r, g) => !g || (g === "Positive" ? r.type === "positive" && r.group !== "Paper" : r.group === g);
 let group = LS.get("group", ""), brand = LS.get("brand", ""), sortKey = LS.get("sort", "name"), dir = LS.get("dir", 1);
 let FAM = {};   // base id -> [members], the base film first: the list shows one entry per film, the Variant menu the rest
 // variants (development, push / pull, grade, filter, roll-off, sheet edition…) carry "__" in their id: <base>__<variant>
@@ -27,7 +29,7 @@ let shown = [];
 
 const addedTime = (r) => (r.added ? Date.parse(r.added + ":00") : 0);
 function matches(r) {
-  if (group && r.group !== group) return false;
+  if (!inGroup(r, group)) return false;
   if (brand && r.brand !== brand) return false;
   const q = ($("#q").value || "").toLowerCase().trim();
   if (!q) return true;
@@ -48,10 +50,10 @@ function sorter1(a, b) {
 }
 
 function renderControls() {
-  const cnt = (g) => ROWS.filter((r) => (!brand || r.brand === brand) && (!g || r.group === g)).length;
+  const cnt = (g) => ROWS.filter((r) => (!brand || r.brand === brand) && inGroup(r, g)).length;
   $("#groups").innerHTML = ["", ...GROUPS].filter((g) => !g || cnt(g)).map((g) =>
     `<button data-g="${esc(g)}" class="${g === group ? "on" : ""}" title="${g ? "Show only " + esc(g) : "Show every category"} (${cnt(g)} media)">${g || "All"} <span class="muted">${cnt(g)}</span></button>`).join("");
-  const brands = [...new Set(ROWS.filter((r) => !group || r.group === group).map((r) => r.brand))].sort();
+  const brands = [...new Set(ROWS.filter((r) => inGroup(r, group)).map((r) => r.brand))].sort();
   $("#brand").innerHTML = `<option value="">All brands</option>` + brands.map((b) => `<option ${b === brand ? "selected" : ""}>${esc(b)}</option>`).join("");
   $("#dir").textContent = dir > 0 ? "↑" : "↓";
   $("#clear").hidden = !(group || brand || $("#q").value);
@@ -1458,6 +1460,12 @@ async function init() {
     document.addEventListener("click", (e) => { if (e.target.closest?.("button.noexp")) { e.preventDefault(); e.stopImmediatePropagation(); soonSheet(); } }, true); }
   IDX = await loadIndex(); ROWS = IDX.media; for (const r of ROWS) BY[r.id] = r;
   if (IDX.local && await initLocal()) for (const r of ROWS) applyFlags(r);   // local server: live flags (tools/amc_local_server.py)
+  if (IDX.local) {   // the private local database (crops, roll photos, ratings): never published (user 2026-12-07)
+    document.title = "Analog Medium Creator (local, private)";
+    (document.querySelector(".top .rgt") || document.querySelector(".top"))?.insertAdjacentHTML("afterbegin", `<span class="localtag" title="${LOCAL.on
+      ? "Your private local database on this Mac: sheet crops, roll photos, ratings. Saves go to the project. Never published"
+      : "Your private local database on this Mac (read only: start tools/amc_local_server.py to save). Never published"}">Local<span class="lp"> · private${LOCAL.on ? "" : " · read only"}</span></span>`);
+  }
   for (const r of ROWS) (FAM[baseId(r.id)] ||= []).push(r);
   for (const f of Object.values(FAM)) f.sort((a, b) => isVariant(a) - isVariant(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   for (const id of LS.get("blends", [])) { const b = LS.get("blend:" + id, null); if (b?.row && b?.rec) addBlend(b.row, b.rec); }   // this browser's saved blends
@@ -1520,7 +1528,7 @@ async function init() {
   $("#groups").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     group = b.dataset.g; LS.set("group", group);
-    if (brand && !ROWS.some((r) => r.brand === brand && (!group || r.group === group))) { brand = ""; LS.set("brand", brand); }
+    if (brand && !ROWS.some((r) => r.brand === brand && inGroup(r, group))) { brand = ""; LS.set("brand", brand); }
     refresh();
   });
   let t; $("#q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(refresh, 120); });
