@@ -32,9 +32,12 @@
   <aside class="side">
     <div class="sbox">
       <input id="q" type="search" title="Search names, brands, ISO, document names and variants" placeholder="Search films, brands, ISO…" autocomplete="off">
-      <div class="shd"><span>Category</span><button class="link" id="clear" hidden title="Clear the search, the category and the brand">Clear filters</button></div>
+      <div class="shd"><span>Category</span><button class="link" id="clear" hidden title="Clear the search and every filter">Clear filters</button></div>
       <div class="chips" id="groups"></div>
       <label class="srow" title="Only this maker's media"><span>Brand</span><select id="brand"><option value="">All brands</option></select></label>
+      <label class="srow" title="Only media for this process"><span>Process</span><select id="fprocess" class="xf" data-k="process"><option value="">All processes</option></select></label>
+      <label class="srow" title="Only media in this speed range (box ISO)"><span>ISO</span><select id="fiso" class="xf" data-k="iso"><option value="">All speeds</option></select></label>
+      <label class="srow" title="Only media from this decade (datasheet / introduction year)"><span>Decade</span><select id="fdecade" class="xf" data-k="decade"><option value="">All decades</option></select></label>
       <div class="srow" title="Order of the list (does not hide anything)"><span>Sort</span><select id="sort">
         <option value="name">Name</option>
         <option value="brand">Brand</option>

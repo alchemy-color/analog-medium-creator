@@ -12,6 +12,15 @@ const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem("amc-
 const GROUPS = ["Negative", "Positive", "Slide", "B&W", "Paper", "Instant", "Cine", "Print", "Specialized", "My blends", "Other"];
 let IDX, ROWS, BY = {};
 // "Positive" cuts across the groups (user 2026-12-10): every positive medium except papers (slides, print films, instant, B&W reversal…)
+// extra list filters (user 2026-12-10): process, ISO range, decade
+const ISO_BINS = [["≤ 50", 0, 50], ["64–125", 51, 125], ["160–250", 126, 250], ["320–500", 251, 500], ["640–1000", 501, 1000], ["1250 +", 1001, 1e9]];
+const XF = {
+  process: { all: "All processes", of: (r) => r.process || "" },
+  iso: { all: "All speeds", of: (r) => { const n = parseFloat(String(r.iso || "").replace(",", ".")); return isFinite(n) ? (ISO_BINS.find(([, a, b]) => n >= a && n <= b) || [""])[0] : ""; }, order: ISO_BINS.map((b) => b[0]) },
+  decade: { all: "All decades", of: (r) => (r.year ? Math.floor(r.year / 10) * 10 + "s" : "") },
+};
+const xf = LS.get("xf", {});
+const xfOK = (r, skip) => Object.keys(XF).every((k) => k === skip || !xf[k] || XF[k].of(r) === xf[k]);
 const inGroup = (r, g) => !g || (g === "Positive" ? r.type === "positive" && r.group !== "Paper" : r.group === g);
 let group = LS.get("group", ""), brand = LS.get("brand", ""), sortKey = LS.get("sort", "name"), dir = LS.get("dir", 1);
 let FAM = {};   // base id -> [members], the base film first: the list shows one entry per film, the Variant menu the rest
@@ -31,6 +40,7 @@ const addedTime = (r) => (r.added ? Date.parse(r.added + ":00") : 0);
 function matches(r) {
   if (!inGroup(r, group)) return false;
   if (brand && r.brand !== brand) return false;
+  if (!xfOK(r)) return false;
   const q = ($("#q").value || "").toLowerCase().trim();
   if (!q) return true;
   const hay = [r.name, r.brand, r.family, r.id, r.iso && "iso " + r.iso, r.headline, r.docs, r.group].join(" ").toLowerCase();
@@ -50,13 +60,20 @@ function sorter1(a, b) {
 }
 
 function renderControls() {
-  const cnt = (g) => ROWS.filter((r) => (!brand || r.brand === brand) && inGroup(r, g)).length;
+  const cnt = (g) => ROWS.filter((r) => (!brand || r.brand === brand) && inGroup(r, g) && xfOK(r)).length;
   $("#groups").innerHTML = ["", ...GROUPS].filter((g) => !g || cnt(g)).map((g) =>
     `<button data-g="${esc(g)}" class="${g === group ? "on" : ""}" title="${g ? "Show only " + esc(g) : "Show every category"} (${cnt(g)} media)">${g || "All"} <span class="muted">${cnt(g)}</span></button>`).join("");
-  const brands = [...new Set(ROWS.filter((r) => inGroup(r, group)).map((r) => r.brand))].sort();
+  const brands = [...new Set(ROWS.filter((r) => inGroup(r, group) && xfOK(r)).map((r) => r.brand).concat(brand ? [brand] : []))].sort();
   $("#brand").innerHTML = `<option value="">All brands</option>` + brands.map((b) => `<option ${b === brand ? "selected" : ""}>${esc(b)}</option>`).join("");
   $("#dir").textContent = dir > 0 ? "↑" : "↓";
-  $("#clear").hidden = !(group || brand || $("#q").value);
+  for (const [k, f] of Object.entries(XF)) {   // options from the media the other filters leave, with counts
+    const c = {}; ROWS.filter((r) => inGroup(r, group) && (!brand || r.brand === brand) && xfOK(r, k)).forEach((r) => { const v = f.of(r); if (v) c[v] = (c[v] || 0) + 1; });
+    if (xf[k] && !c[xf[k]]) c[xf[k]] = 0;
+    const vals = Object.keys(c).sort((a, b) => f.order ? f.order.indexOf(a) - f.order.indexOf(b) : k === "process" ? c[b] - c[a] : a.localeCompare(b));
+    const el = $("#f" + k); if (!el) continue;
+    el.innerHTML = `<option value="">${f.all}</option>` + vals.map((v) => `<option value="${esc(v)}" ${v === xf[k] ? "selected" : ""}>${esc(v)} (${c[v]})</option>`).join("");
+  }
+  $("#clear").hidden = !(group || brand || $("#q").value || Object.values(xf).some(Boolean));
 }
 const famOf = (id) => FAM[baseId(id)] || [BY[id]];
 const repOf = (id) => famOf(id)[0];
@@ -1523,7 +1540,8 @@ async function init() {
   $("#sort").addEventListener("change", (e) => { sortKey = e.target.value; LS.set("sort", sortKey); renderList(); });
   $("#dir").addEventListener("click", () => { dir = -dir; LS.set("dir", dir); refresh(); });
   $("#selClear").addEventListener("click", () => { compare = []; LS.set("compare", compare); renderList(); if (location.hash.startsWith("#/compare")) renderCompare(); else route(); });
-  $("#clear").addEventListener("click", () => { group = brand = ""; $("#q").value = ""; LS.set("group", ""); LS.set("brand", ""); refresh(); });
+  $("#clear").addEventListener("click", () => { group = brand = ""; $("#q").value = ""; LS.set("group", ""); LS.set("brand", ""); for (const k in xf) delete xf[k]; LS.set("xf", xf); refresh(); });
+  document.querySelectorAll("select.xf").forEach((el) => el.addEventListener("change", (e) => { xf[el.dataset.k] = e.target.value; LS.set("xf", xf); refresh(); }));
   $("#brand").addEventListener("change", (e) => { brand = e.target.value; LS.set("brand", brand); refresh(); });
   $("#groups").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
