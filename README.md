@@ -78,10 +78,9 @@ Each tab has a short guide the first time you open it; the <kbd>?</kbd> in the H
 </p>
 
 > [!NOTE]
-> **Export is coming soon.** First, the traces get a round of checks by the community: if a curve looks off against
-> its datasheet, please [report a bad trace](../../issues/new?template=1-bad-trace.yml). Until then you can browse,
-> compare, blend and edit freely, and everything you make stays saved in your browser. To hear when export opens,
-> **Watch** this repo (Watch › Custom › Releases).
+> **Export is open.** Each medium's curves download from its **Export** menu (JSON or CSV), and your edits from the
+> Edit tab, under CC BY-SA 4.0 with attribution. The traces are checked against their datasheets, but if a curve looks
+> off, please [report a bad trace](../../issues/new?template=1-bad-trace.yml).
 
 ## Run it locally
 

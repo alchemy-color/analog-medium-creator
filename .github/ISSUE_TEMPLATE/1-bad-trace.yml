@@ -55,4 +55,4 @@ body:
     attributes:
       label: Your own edit
       options:
-        - label: I corrected the curve in the Edit tab and the fix looks right to me (export is off for now; describe the change above).
+        - label: I corrected the curve in the Edit tab and the fix looks right to me (attach the exported edit, or describe the change above).

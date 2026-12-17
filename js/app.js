@@ -3,6 +3,7 @@ import { loadIndex, loadMedium, putMedium, getSession, putSession, chartState, e
 import { plot, legend, curveStyle, KIND, ORDER, extent, settings, pathD, selections, intervalStats } from "./plot.js";
 import { renderEditor } from "./editor.js";
 import { commonAxes } from "./scale.js";
+import { ILV, IL_LABEL, interlayerExport, loadInterlayer, interlayerOf, interlayerStatus, interlayerSeries, interlayerControls, bindInterlayerControls } from "./interlayer.js";
 import { LOCAL, initLocal, setFlag, applyFlags, pdfURL, saveToProject } from "./local.js";
 
 const $ = (s) => document.querySelector(s);
@@ -247,6 +248,7 @@ function statsHTML(c, series, S) {
 }
 function chartCard(id, k, c, edit = false) {
   const box = document.createElement("div"); box.className = "chart";
+  const il = k === "characteristic" ? interlayerOf(id) : null;
   if (!c) {
     box.classList.add("empty");
     box.innerHTML = `<h3>${cardT(slotTitle(k), k)}<span class="pill o-none">none</span></h3><div class="p"><div class="blank"><span>No ${esc(slotTitle(k).toLowerCase())} for this medium</span></div><div class="legend"></div></div><div class="stats"></div>`;
@@ -257,12 +259,18 @@ function chartCard(id, k, c, edit = false) {
     : `${ORIGIN[c.origin].long}${(c.ch.from || []).length ? ": " + names(c.ch.from) : ""}`;
   box.innerHTML = `<h3 title="${esc(why)}">${cardT(slotTitle(k, c), k, c)}${pill(c.origin, names(c.ch.from))}<span class="sp"></span>${c.edited ? `<span class="badge edit" title="${c.editKind === "unsaved" ? "Temporary edit: a reload drops it unless you save it in the editor" : "Your saved edit (this browser only)"}; orange outline = edited curve">${c.editKind === "unsaved" ? "unsaved edit" : "saved edit"}</span>` : ""}${st}${
     c.noEdit || !edit ? "" : ` <a class="btnlike sm ebtn" href="#/edit/${encodeURIComponent(id)}/${c.kind}" title="Edit these curves in the Edit tab (Bézier editor); edits stay in this browser">Edit</a>`}</h3><div class="p"></div>`;
-  const series = seriesOf(c), p = box.querySelector(".p"), o = axesOf(c, series);
+  const ilS = il && ILV.on ? interlayerSeries(seriesOf(c), il) : null;
+  const series = ilS || seriesOf(c), p = box.querySelector(".p"), o = axesOf(c, seriesOf(c));
+  o.series = series;
+  if (il) box.querySelector("h3").insertAdjacentHTML("afterend", `<div class="ilbar">${interlayerControls()}${ILV.on ? `<span class="ilnote" title="${esc((il.stub ? "STUB values, layout only. " : "") + (il.basis || ""))}">${esc(IL_LABEL)}${il.stub ? " · STUB" : ""}</span>` : ""}</div>`);
+  if (il) bindInterlayerControls(box, () => { const nb = chartCard(id, k, c, edit); box.replaceWith(nb); nb._draw(); });
   if (o.fallback) box.querySelector("h3 .sp").insertAdjacentHTML("afterend", `<span class="badge" title="No common scale fits this chart's units: shown on the datasheet's axes">sheet axes</span>`);
   p.title = "Hover: every curve's value at the cursor · drag: mark an interval (I / O set in / out, X clears)";
   const pw = document.createElement("div"); pw.className = "pw"; p.append(pw);
   const stats = document.createElement("div"); stats.className = "stats";
-  legend(p, series.filter((s) => s.cls !== "halo").map((s) => ({ name: s.title, color: s.color, dash: s.dash })));
+  legend(p, ilS ? (ILV.view === "raw" ? [{ name: "ΔD dashed, colour = target · source: R long dash, G medium, B short", color: "var(--muted)" }]
+    : [{ name: "solid: characteristic (no interlayer)", color: "var(--muted)" }, { name: "dashed: with interlayer", color: "var(--muted)", dash: "5 3" }])
+    : series.filter((s) => s.cls !== "halo").map((s) => ({ name: s.title, color: s.color, dash: s.dash })));
   stats.innerHTML = statsHTML(c, series.filter((s) => s.cls !== "halo"), selections[c.kind]); box.append(stats);
   // drawn at the size of its cell (fitCharts), so the chart fills the card instead of keeping a fixed aspect
   box._draw = () => {
@@ -277,11 +285,13 @@ async function renderDetail(id) {
   const row = BY[id], main = $("#main");
   if (!row) { main.innerHTML = `<p>Unknown medium <code>${esc(id)}</code>.</p>`; return; }
   const rec = await loadMedium(id);
+  const il = await loadInterlayer(id);
   if (currentId() !== id) return;
   const ch = row.character || {}, dash = "–";
   const kv = [["Brand", row.brand], ["Category", row.category], ["Type", row.type], ["ISO", row.iso], ["Year", row.year], ["Process", row.process],
     ["Contrast", ch.contrast], ["Saturation", ch.saturation], ["Grain RMS", row.grain_rms], ["MTF50 (lp/mm, computed)", row.mtf50],
     ["Interlayer", rec?.interlayer ? rec.interlayer.value + (rec.interlayer.user ? " (user)" : " (model)") : null],
+    ...(LOCAL.on ? [["Interlayer curves", il ? interlayerStatus(il) : "none"]] : []),
     ["Template", rec?.template_name || rec?.template, BY[rec?.template] ? `<a href="#/m/${encodeURIComponent(rec.template)}">${esc(rec.template_name || BY[rec.template].name)}</a>` : null],
     ["Added", row.added?.replace("T", " ")], ["Verified", row.verified], ["Id", row.id]];
   const list = rec ? chartsOf(rec, row) : [];
@@ -291,7 +301,7 @@ async function renderDetail(id) {
       <div class="row"><h1 title="${esc(row.name)}">${esc(row.name)}</h1>
         <span class="acts"><button id="cmpBtn" class="tint-blue ${inCmp ? "on" : ""}" title="Add to / remove from the compare set">${inCmp ? "✓ In compare" : "+ Compare"}</button>
         <span class="menu"><button id="expBtn" class="tint-green" title="Download this medium's curves (JSON / CSV)">Export ▾</button><div id="expMenu" hidden>
-          ${rec?.blend ? `<button data-x="blendproj">Blend project — .blend.json</button>` : ""}<button data-x="json">Curves — JSON</button><button data-x="csv">Curves — CSV</button>
+          ${rec?.blend ? `<button data-x="blendproj">Blend project — .blend.json</button>` : ""}<button data-x="json">Curves — JSON</button><button data-x="csv">Curves — CSV</button>${interlayerOf(id) ? `<button data-x="interlayer">Interlayer curves — JSON <small>(inferred)</small></button>` : ""}
           <span class="muted">Curves: CC BY-SA 4.0, with attribution. Your edits are exported from the Edit tab.</span></div></span></span>
         ${row.mine ? `<span class="acts"><button id="reBlend" title="Open this blend's recipe in the Blend tab">Open in Blend</button><button id="delBlend" class="tint-red" title="Delete this blend from this browser">Delete blend</button></span>` : ""}
         ${LOCAL.on ? "" : `${row.verified ? '<span class="badge ok">verified</span>' : ""}${row.hidden ? '<span class="badge hid">hidden in the app</span>' : ""}`}</div>
@@ -412,13 +422,18 @@ function curvesDoc(rec, row, list) {
     copyright: rec.copyright, attribution: rec.attribution, blend: rec.blend,
     sources: (rec.sources || []).map((s) => ({ document: s.document, title: s.title, pages: s.pages, url: (s.via || []).find((v) => v.url)?.url })),
     interlayer: rec.interlayer, inferred: rec.inferred,
+    interlayer_curves: ilExport(row, list),
     charts: Object.fromEntries(list.map((c) => [c.kind, { origin: c.origin, from: c.ch.from, method: c.ch.method,
       x: c.ch.xlabel || KIND[c.kind]?.x, y: KIND[c.kind]?.y, xlog: !!c.ch.xlog, ylog: !!c.ch.ylog, curves: c.curves }])) };
 }
+// the interlayer block of an export (local build, a medium with an interlayer file); undefined otherwise
+const ilExport = (row, list) => { const il = interlayerOf(row.id); return il ? interlayerExport(il, list.find((c) => c.kind === "characteristic")?.curves) : undefined; };
 function curvesCSV(rec, row, list) {
   const q = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v);
   const out = [`# ${row.name} (${row.id}) — ${IDX.credit}. ${IDX.licence}`, "chart,origin,curve,x,y"];
   for (const c of list) for (const [n, pts] of Object.entries(c.curves)) for (const [x, y] of pts) out.push([c.kind, c.origin, n, x, y].map(q).join(","));
+  const il = ilExport(row, list);   // local build only: inferred interlayer ΔD (x = source density above base, y = ΔD target)
+  if (il) for (const c of il.curves) c.D_source.forEach((x, i) => out.push(["interlayer", "inferred", `${c.source}->${c.target} dD`, x, c.dD_target[i]].map(q).join(",")));
   return out.join("\n") + "\n";
 }
 // Medium export is "coming soon" in the public build (user 2026-12-04): build_public.sh sets <html data-noexport>. The
@@ -458,6 +473,7 @@ function bindExport(rec, row, list) {
   menu.addEventListener("click", async (e) => {
     const x = e.target.closest("button")?.dataset.x; if (!x) return; menu.hidden = true;
     if (x === "json") download(`${row.id}.curves.json`, curvesDoc(rec, row, list));
+    if (x === "interlayer") download(`${row.id}.interlayer.json`, { id: row.id, name: row.name, ...ilExport(row, list) });
     if (x === "csv") saveText(`${row.id}.curves.csv`, curvesCSV(rec, row, list), "text/csv");
     if (x === "review") download(`${row.id}.json`, buildReview(rec, getSession(rec.id), row.colour === "bw"));
     if (x === "blendproj") download(`${row.id}.blend.json`, blendProject(row, rec));
